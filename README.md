@@ -5,7 +5,8 @@ Proyecciones psicodélicas que reaccionan a la música por el micrófono del mó
 - **App:** https://jotajj.github.io/LucesLiquidas/
 - 17 estilos por época, de los años 50 a hoy.
 - Bajos, medios y agudos mueven cosas distintas y se regulan por separado.
-- El sonido se analiza en el móvil: no se graba ni se envía.
+- En ordenador, con Chrome o Edge, también puede seguir el audio de una pestaña o del equipo, sin micro.
+- El sonido se analiza en el propio aparato: no se graba ni se envía.
 
 ## Probar en el ordenador
 

@@ -57,7 +57,7 @@ details p{margin:0}
 <div id="bar"><button id="b-l">Limpiar lienzo</button><button id="b-m">Mandos</button></div>
 <main id="p">
  <div class="row"><h1>Luces líquidas</h1><div id="bpm"><span id="bt">–</span></div></div>
- <div class="row main"><button id="mic">Escuchar</button><button id="pau" aria-pressed="false">Pausar</button><button id="go">Proyectar</button></div>
+ <div class="row main"><button id="mic">Escuchar</button><button id="sis" hidden>Audio del equipo</button><button id="pau" aria-pressed="false">Pausar</button><button id="go">Proyectar</button></div>
  <p id="msg" role="status">Demostración con un ritmo simulado. Pulsa Escuchar para usar el micro.</p>
  <section><h2>Época</h2><div id="dec"></div></section>
  <section><h2>Estilo</h2><div id="sty" class="row"></div><button id="lim" style="margin-top:8px;width:100%">Limpiar el lienzo</button><p id="para" style="margin:8px 0 0;color:var(--soft)"></p></section>
@@ -83,7 +83,7 @@ details p{margin:0}
  <details id="d3"><summary>Cómo llevarlo a la TV o al proyector</summary><div>
   <p><b>Sin cable.</b> En los ajustes rápidos de Android, abre Smart View, Enviar o Compartir pantalla, según la marca, y elige la TV. Luego vuelve aquí y pulsa Proyectar.</p>
   <p><b>Con cable.</b> Es lo mejor para el ritmo: sin cable, la imagen suele llegar un poco tarde a la TV. Usa un adaptador de USB-C a HDMI. El teléfono tiene que admitir salida de vídeo por USB-C.</p>
-  <p><b>Con ordenador.</b> Conéctalo al proyector y abre esta misma página. Usará el micro del ordenador.</p>
+  <p><b>Con ordenador.</b> Conéctalo al proyector y abre esta misma página. Puede usar el micro del ordenador o, con Chrome o Edge, el botón Audio del equipo, que sigue la música sin micro.</p>
   <p>Mientras proyectas: toca para sacar los botones, desliza a los lados para cambiar de estilo y, en Goteo y Collage, mantén pulsada la pantalla para limpiar el lienzo. Pon el teléfono en horizontal y cerca de un altavoz.</p>
  </div></details>
  <p id="msg2" style="color:var(--soft)">Aviso: los patrones en movimiento y de mucho contraste pueden afectar a personas con epilepsia fotosensible. Avisa a tu público.</p>
@@ -91,7 +91,7 @@ details p{margin:0}
 </main>
 <script>
 {
-const VER='0.7',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
+const VER='0.8',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
 /* ---------- Escenas (GLSL) ---------- */
 const HEAD=`#version 300 es
 precision highp float;out vec4 O;
@@ -365,7 +365,7 @@ function wire(node,k){ctx||=new(window.AudioContext||window.webkitAudioContext)(
  an2=ctx.createAnalyser();an2.fftSize=1024;an2.smoothingTimeConstant=0;an2.minDecibels=-100;an2.maxDecibels=-20;an.minDecibels=-100;an.maxDecibels=-12;buf2=new Uint8Array(an2.frequencyBinCount);
  for(const b of BD){b.lo=null;b.h=[];b.m=0;b.d=4}for(const f of fr)f.lo=null;
  src=node(ctx);src.connect(an);src.connect(an2);oi=0;on.fill(0);au.conf=0;tick=0;mode=k;pause(false)}
-function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;player?.pause();player=null;if(url)URL.revokeObjectURL(url);url=null;src?.disconnect();src=null;an=null;mode='demo';$('mic').textContent='Escuchar';$('mic').setAttribute('aria-pressed',false);pause(false)}
+function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;player?.pause();player=null;if(url)URL.revokeObjectURL(url);url=null;src?.disconnect();src=null;an=null;mode='demo';$('mic').textContent='Escuchar';$('mic').setAttribute('aria-pressed',false);$('sis').textContent='Audio del equipo';$('sis').setAttribute('aria-pressed',false);pause(false)}
 // La pausa solo existe en la demostración: congela el ritmo simulado y la imagen
 function pause(v){paused=v;$('pau').hidden=mode!=='demo';$('pau').textContent=v?'Reanudar':'Pausar';$('pau').setAttribute('aria-pressed',v)}
 $('pau').onclick=()=>{pause(!paused);say(paused?'Demostración en pausa. Puedes cambiar de estilo y ajustes con la imagen quieta.':DEMO)};
@@ -376,6 +376,19 @@ $('mic').onclick=async()=>{if(mode==='mic'){stop();say(DEMO);return}
   s.getTracks()[0].onended=()=>{if(stream===s){stop();say('El micro se ha desconectado. Pulsa Escuchar para volver a usarlo.')}};
   $('mic').textContent='Dejar de escuchar';$('mic').setAttribute('aria-pressed',true);say('Micro activo. Pon música: las tres barras deben moverse con ella. El sonido no se graba ni se envía.')}
  catch(e){say(e.name==='NotFoundError'?'No encuentro ningún micro en este aparato.':(WEB?'El micro está bloqueado para esta página. Toca el icono que hay junto a la dirección, permite el micrófono y vuelve a pulsar Escuchar.':'No tengo acceso al micro. Dentro de la app de Claude está bloqueado: abre esta página en Chrome y acepta el permiso.')+' Mientras tanto puedes cargar una canción más abajo.');if(mode==='demo')$('d2').open=true}};
+// Sonido de una pestaña o de todo el equipo, sin micro. Solo existe en navegadores de ordenador.
+if(WEB&&navigator.mediaDevices?.getDisplayMedia&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))$('sis').hidden=false;
+$('sis').onclick=async()=>{if(mode==='sys'){stop();say(DEMO);return}
+ say('Elige qué compartir y activa la casilla de audio. Para Qobuz en el navegador, elige su pestaña.');
+ let s;try{const o={video:{frameRate:1,width:320,height:180},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},systemAudio:'include',windowAudio:'system',selfBrowserSurface:'exclude',surfaceSwitching:'include'};
+  let c;if(window.CaptureController){c=new CaptureController();o.controller=c}
+  const p=navigator.mediaDevices.getDisplayMedia(o);s=await p;try{c?.setFocusBehavior('no-focus-change')}catch{}
+  const t=s.getAudioTracks()[0];if(!t){s.getTracks().forEach(t=>t.stop());say('Has compartido la imagen, pero sin sonido. Vuelve a pulsar y activa la casilla de audio; si no aparece, elige una pestaña.');return}
+  stop();stream=s;wire(c=>c.createMediaStreamSource(new MediaStream([t])),'sys');
+  // La imagen compartida no se usa ni se guarda; se mantiene porque sin ella el navegador puede cortar el sonido
+  for(const k of s.getTracks())k.onended=()=>{if(stream===s){stop();say('Se ha dejado de compartir el audio. Pulsa Audio del equipo para volver a usarlo.')}};
+  $('sis').textContent='Dejar el audio del equipo';$('sis').setAttribute('aria-pressed',true);say('Oyendo el audio del equipo. Pon música: las tres barras deben moverse con ella. No se graba ni se envía nada.')}
+ catch(e){s?.getTracks().forEach(t=>t.stop());say(e.name==='NotAllowedError'?'No se ha compartido nada. Si no has cancelado tú, revisa que el sistema deje a tu navegador grabar la pantalla y el audio.':'Este navegador no deja capturar el audio del equipo. Prueba con Chrome o Edge.')}};
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop();url=URL.createObjectURL(f);const a=new Audio(url);a.loop=true;player=a;
  try{wire(c=>c.createMediaElementSource(a),'file');src.connect(ctx.destination);await a.play();say('Suena: '+f.name)}catch{stop();say('No he podido reproducir ese archivo. Prueba con un MP3.')}};

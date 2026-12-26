@@ -32,7 +32,8 @@ Luego abre http://localhost:8000
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Toda la app: estilos visuales, análisis del sonido y mandos |
+| `index.html` | Los estilos visuales, la reacción a la música y los mandos |
+| `oreja.js` | El motor que escucha: golpes, notas, pulso, intensidad y voz, en su propio hilo de audio |
 | `sw.js` | Funcionamiento sin conexión |
 | `manifest.webmanifest`, `iconos/` | Instalación en el móvil |
 | `fuentes/` | Letras incluidas (Google Fonts, licencia OFL) |

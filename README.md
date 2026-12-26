@@ -1,0 +1,37 @@
+# Luces líquidas
+
+Proyecciones psicodélicas que reaccionan a la música por el micrófono del móvil. Para TV o proyector.
+
+- **App:** https://jotajj.github.io/LucesLiquidas/
+- 13 estilos por época, de los años 50 a hoy.
+- Bajos, medios y agudos mueven cosas distintas y se regulan por separado.
+- El sonido se analiza en el móvil: no se graba ni se envía.
+
+## Probar en el ordenador
+
+El micrófono solo funciona en `https` o en `localhost`:
+
+```
+python3 -m http.server 8000
+```
+
+Luego abre http://localhost:8000
+
+## Archivos
+
+| Archivo | Qué es |
+|---|---|
+| `index.html` | Toda la app: estilos visuales, análisis del sonido y mandos |
+| `sw.js` | Funcionamiento sin conexión |
+| `manifest.webmanifest`, `iconos/` | Instalación en el móvil |
+| `fuentes/` | Letras incluidas (Google Fonts, licencia OFL) |
+
+## Añadir un estilo
+
+En `index.html`, la lista `SC` tiene un elemento por estilo: `d` es la época (0 = 50s … 5 = Hoy), `n` el nombre y `g` el código GLSL con `vec3 scene(vec2 p)`.
+
+Valores que llegan de la música: `L`, `M`, `H` (nivel de bajos, medios y agudos), `B`, `N`, `J` (golpe de cada banda), `C` (cuenta de golpes graves), `F[16]` (espectro) y `T` (tiempo).
+
+Al publicar un cambio, sube el número de `VER`: se ve al final del panel.
+
+Aviso: evita destellos a pantalla completa; pueden afectar a personas con epilepsia fotosensible.

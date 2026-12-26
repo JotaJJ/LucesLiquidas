@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Luces líquidas</title>
-<meta name="claude:search" content="Proyector de visuales psicodélicos que sigue el ritmo de la música con el micrófono del teléfono. Reacciona por separado a bajos, medios y agudos. Se elige una época, de los años 50 a hoy, y un estilo: aceite y agua, op art, disco, neón, láser, caleidoscopio. Pantalla completa para TV o proyector, con ajustes de color, estela y simetría. Light show, music visualizer, VJ, visualizador de música.">
+<meta name="claude:search" content="Proyector de visuales psicodélicos que sigue el ritmo de la música con el micrófono del teléfono. Reacciona por separado a bajos, medios, agudos y voz. Se elige una época, de los años 50 a hoy, y un estilo: aceite y agua, op art, disco, neón, láser, caleidoscopio. Pantalla completa para TV o proyector, con ajustes de color, estela y simetría. Light show, music visualizer, VJ, visualizador de música.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono-192.png">
@@ -70,6 +70,7 @@ details p{margin:0}
   <label for="baj" style="--c:#ff6b2c"><span class="k" id="k-0"></span>Bajos: tamaño y empuje<output></output><span class="m"><i id="m-0"></i></span><input type="range" id="baj" min="0" max="200" step="5"></label>
   <label for="med" style="--c:#ffd23c"><span class="k" id="k-1"></span>Medios: forma y color<output></output><span class="m"><i id="m-1"></i></span><input type="range" id="med" min="0" max="200" step="5"></label>
   <label for="agu" style="--c:#5fe0d8"><span class="k" id="k-2"></span>Agudos: chispas y detalle<output></output><span class="m"><i id="m-2"></i></span><input type="range" id="agu" min="0" max="200" step="5"></label>
+  <label for="voz" style="--c:#ff8fc0"><span class="k" id="k-3"></span>Voz: trazo propio y luz<output></output><span class="m"><i id="m-3"></i></span><input type="range" id="voz" min="0" max="200" step="5"></label>
  </div></section>
  <button id="auto" aria-pressed="false">Cambiar de estilo solo</button>
  <details id="d1"><summary>Ajustes</summary><div>
@@ -77,6 +78,7 @@ details p{margin:0}
   <label for="tra">Estela<output></output><input type="range" id="tra" min="0" max="95"></label>
   <label for="hue">Giro de color<output></output><input type="range" id="hue" min="0" max="360"></label>
   <label for="sym">Caleidoscopio<output></output><input type="range" id="sym" min="0" max="12"></label>
+  <label for="sua">Suavidad de los cambios<output></output><input type="range" id="sua" min="0" max="12" step="0.5"></label>
   <div class="row"><button id="tap">Marcar el ritmo a mano</button><button id="free" hidden>Volver a automático</button><button id="flip" aria-pressed="false">Espejo (retroproyección)</button><button id="reset">Restablecer</button></div>
  </div></details>
  <details id="d2"><summary>Otra fuente de música</summary><div>
@@ -95,11 +97,11 @@ details p{margin:0}
 </main>
 <script>
 {
-const VER='1.6',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
+const VER='1.7',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
 /* ---------- Escenas (GLSL) ---------- */
 const HEAD=`#version 300 es
 precision highp float;out vec4 O;
-uniform vec2 R;uniform float T,B,C,L,M,H,E,S,A,X,N,J,Q;
+uniform vec2 R;uniform float T,B,C,L,M,H,E,S,A,X,N,J,Q,VZ;
 // L/M/H nivel de bajos/medios/agudos; B/N/J golpe de cada uno; C y Q cuentan golpes graves y agudos
 const float I=1.;uniform float F[16];uniform vec3 V;uniform float Y;uniform sampler2D PC,PH;uniform vec2 PS;uniform float U[12],Zm,G;
 // U: ajustes propios del estilo (aj y luego gr); Zm: acercamiento sí o no; G: volumen general suavizado
@@ -117,16 +119,18 @@ vec3 nrm(vec2 p,float g){vec2 u=puv(p),e=1.3/vec2(textureSize(PH,0));float a=tex
 float aa(float d){return smoothstep(fwidth(d)*.8+.0008,-fwidth(d)*.8-.0008,d);}
 `;
 const TAIL=`
+// Pliegue de n espejos. Entre dos números enteros se mezclan las posiciones, así el dibujo se despliega sin saltos
+vec2 pliega(vec2 p,float n){if(n<1.5)return p;float a=atan(p.y,p.x)+T*.06,r=length(p),g=2.*PI/n;a=abs(mod(a,g)-g*.5);return r*vec2(cos(a),sin(a));}
 void main(){vec2 p=(2.*gl_FragCoord.xy-R)/min(R.x,R.y);
-if(S>=2.){float a=atan(p.y,p.x)+T*.06,r=length(p),g=2.*PI/S;a=abs(mod(a,g)-g*.5);p=r*vec2(cos(a),sin(a));}
+vec2 p0=p;if(S>1.001){float f=floor(S),t=S-f;p=mix(pliega(p,f),pliega(p,f+1.),t*t*(3.-2.*t));}
 p*=1.-Zm*GZ*(.15*B+.07*L);p+=GW*(M*.05+N*.06)*vec2(sin(p.y*4.5+T*1.3),cos(p.x*4.5-T*1.1));
-vec3 c=max(scene(p),0.);float X=X+GH*(M*.6+N*.35);
+vec3 c=max(scene(p),0.);c*=1.+GV*.4*VZ*exp(-dot(p0,p0)*.8);float X=X+GH*(M*.6+N*.35)+GV*.6*VZ;
 if(X>.001){vec3 k=vec3(.57735);c=c*cos(X)+cross(k,c)*sin(X)+k*dot(k,c)*(1.-cos(X));}
 O=vec4(clamp(c,0.,1.),A);}`;
 const SC=[
 /* ===== AÑOS 50 =====
    mano: escena pintada sobre un lienzo con memoria (ver «Lienzo»); z: fuerza del zoom con los graves; m: música a la que acompaña */
-{d:0,n:'Goteo',m:'bebop y primer rock and roll',mano:'goteo',capas:3,tintas:1,
+{d:0,n:'Goteo',voz:0,m:'bebop y primer rock and roll',mano:'goteo',capas:3,tintas:1,
 com:[{n:'Original',v:{col:['neg','bla','pla','ama','tur'],fon:'#d6c4a1',rel:50,pro:45,lev:50}},{n:'Tinta',v:{col:['neg'],fon:'#f3efe6',rel:0,pro:0,lev:0}},{n:'Rojo y negro',v:{col:['bla','roj'],fon:'#141316',rel:50,pro:45,lev:50}},{n:'Morado',v:{col:['ros','ama','bla'],fon:'#3b1d6e',rel:50,pro:45,lev:50}}],w:0,z:.45,zoom:0,
 aj:[{k:'rel',n:'Relieve',d:50,a:'Tinta plana',b:'Trazo alto'},{k:'pro',n:'Profundidad',d:45,a:'Un solo plano',b:'Tres capas'},{k:'gro',n:'Grosor del trazo',d:100,min:30,max:250},{k:'can',n:'Cantidad de pintura',d:100,min:20,max:220},{k:'dur',n:'Duración de la pintura',d:35,min:6,max:180,f:v=>v>=180?'No se borra':v+' s',a:'Se borra pronto',b:'No se borra'},{k:'lev',n:'Levantar la pintura',d:50,a:'Quieta',b:'Sube con la música'}],
 gr:[{k:'fue',n:'Mancha según la fuerza',d:1},{k:'cho',n:'Chorretones que corren',d:1}],g:`uniform sampler2D PC1,PH1,PC2,PH2;uniform vec3 Fo;
@@ -149,14 +153,14 @@ float we=.95+.09*(.5*sin(p.x*620.)*sin(p.y*620.)*smoothstep(500.,900.,min(R.x,R.
 // fondo de caja: el marco da sombra dentro cuando hay profundidad
 vec2 W=R/min(R.x,R.y);k*=1.-min(D,1.)*.14;k*=1.-min(D,1.)*.5*max(exp(-(p.x+W.x)*4.5),exp(-(W.y-p.y)*4.5));k*=1.-min(D,1.)*.25*max(exp(-(W.x-p.x)*7.),exp(-(p.y+W.y)*7.));
 capa(PC,PH,0.,p,we,k);capa(PC1,PH1,1.,p,we,k);capa(PC2,PH2,2.,p,we,k);return k*(1.-.05*dot(p,p));}`},
-{d:0,n:'Campos de color',m:'cool jazz y jazz modal',w:0,z:.12,zoom:0,masas:1,
+{d:0,n:'Campos de color',voz:0,m:'cool jazz y jazz modal',w:0,z:.12,zoom:0,masas:1,
 com:[['Rojos','#4d0709 #dd330d #f2801a #730508 #b5121b'],['Azules','#0d1028 #12296b #08080f #335690 #1d3f8f'],['Ocres','#b85417 #f5b838 #cc1f0f #ed943d #7a2a10'],['Negros','#21050d #5c0812 #0d0308 #9e1412 #2b1a1e'],['Brasa','#1a212b #cc661f #143349 #851a14 #d9a441'],['Tierra','#662b0d #1a1a3d #e6731a #b32917 #f0c27a']].map(([n,c])=>({n,v:{cs:c.split(' ')}})),
 aj:[{k:'dec',n:'Desvanecimiento',d:6,min:1,max:20,f:v=>v+' s',a:'Se apaga enseguida',b:'Se queda flotando'},{k:'res',n:'Respiración',d:50,a:'Masas quietas',b:'Se hinchan mucho'},{k:'luz',n:'Luz interior',d:55,a:'Pigmento mate',b:'Encendidas'},{k:'bor',n:'Bordes',d:50,a:'Definidos',b:'Vaporosos'},{k:'tex',n:'Textura',d:40,a:'Color liso',b:'Óleo sobre tela'},{k:'mas',n:'Número de masas',d:3,min:2,max:4,f:v=>v},{k:'cam',n:'Cambio de paleta',d:60,max:180,f:v=>v<10?'Fija':'cada '+v+' s'}],
 g:`uniform vec3 Co[5];uniform vec4 Hs,Ea,Eb;
 // Ea: luz de cada masa, que enciende la música y se apaga despacio; Eb: la misma luz con retraso, para el halo
 vec3 scene(vec2 p){vec2 W=R/min(R.x,R.y);float re=U[1]*.01,lu=U[2]*.01,bo=U[3]*.01,te=U[4]*.01;
 float n1=fb(p*1.6+Y*.018),n2=fb(p*3.7-Y*.013+4.),n3=fb(p*9.+2.);float br=ns(p*vec2(3.,22.)+n1*6.)*.65+ns(p*vec2(16.,5.)+n2*3.)*.35;
-float tn=mix(.12,1.25,te);vec3 c=Co[0]*(1.13+(n1-.5)*.5*tn+(br-.5)*.12*tn),ha=vec3(0);float H0=(W.y-.13)*2.,y=W.y-.13;
+float tn=mix(.12,1.25,te);vec3 c=Co[0]*(1.13+(n1-.5)*.5*tn+(br-.5)*.12*tn+.95*VZ*(.5+n1))+VZ*vec3(.05,.045,.04)*n1,ha=vec3(0);float H0=(W.y-.13)*2.,y=W.y-.13;
 for(int j=0;j<4;j++){float v=Hs[j];if(v<.004)continue;float a=Ea[j],b=Eb[j],vis=smoothstep(0.,.07,v),hh=v*H0*.5,cy=y-hh;y-=hh*2.;float fj=float(j);
 vec2 q=p-vec2(.012*sin(Y*.09+fj*2.),cy+.012*sin(Y*.13+fj*1.7)),bx=vec2(min(W.x-.16,W.y*1.32)-.03*mod(fj,2.)-.03*re,hh-.05-.015*re)+re*.13*a*vec2(1.,.75);
 vec2 e=abs(q)-bx;float d=length(max(e+.05,0.))-.05+min(max(e.x,e.y)+.05,0.);
@@ -167,7 +171,7 @@ for(int t=0;t<3;t++){float ft=float(t),nn=t==0?n1:t==1?n2:n3,w=mix(.003,.05+.075
 c=mix(c,cj*(.9+(nn-.5)*.5*tn+(br-.5)*.2*tn+lu*(.08+1.25*a)*dentro),m*vis*(.5+.14*ft));}}
 c=1.-(1.-min(c,1.))*(1.-min(ha,1.));
 return c*(1.+(ns(p*vec2(230.,60.))*ns(p*vec2(60.,230.))-.27)*.22*te*te)+(h2(gl_FragCoord.xy)-.5)*.012;}`},
-{d:0,n:'Película rayada',m:'jazz de piano, swing y boogie',mano:'cine',capas:2,trans:1,w:0,z:.12,zoom:0,tintas:1,tdef:['bla','ama','roj','tur','ros'],fdef:'#141316',
+{d:0,n:'Película rayada',voz:0,m:'jazz de piano, swing y boogie',mano:'cine',capas:2,trans:1,w:0,z:.12,zoom:0,tintas:1,tdef:['bla','ama','roj','tur','ros'],fdef:'#141316',
 com:[{n:'Celuloide',v:{col:['bla','ama','roj','tur','ros'],fon:'#141316',pin:100,des:30}},{n:'Solo raya',v:{col:['bla'],fon:'#141316',pin:0,des:45}},{n:'Cuaderno',v:{col:['neg','roj','azu'],fon:'#f3efe6',pin:60,des:15}},{n:'Verbena',v:{col:['bla','ama','nar','ros','ver'],fon:'#15213f',pin:140,des:20}}],
 aj:[{k:'lin',n:'Líneas que vibran',d:6,max:14,f:v=>v},{k:'sig',n:'Signos dibujados',d:100,max:200},{k:'pin',n:'Pintura sobre la película',d:100,max:200},{k:'cad',n:'Cadencia',d:12,min:6,max:24,f:v=>v+' dibujos/s',a:'Animación a saltos',b:'Más fluida'},{k:'per',n:'Persistencia',d:45,max:95,a:'Fotograma limpio',b:'Estela de dibujos'},{k:'tem',n:'Temblor del trazo',d:45,a:'Mano firme',b:'Mano nerviosa'},{k:'gro',n:'Grosor de la raya',d:100,min:40,max:260},{k:'des',n:'Desgaste de la película',d:30}],
 op:[{k:'ban',n:'Ver la banda de sonido',d:0}],g:`uniform sampler2D PC1,PH1;uniform vec3 Fo;uniform float Bs[48];
@@ -184,27 +188,27 @@ if(g.a>.004)k=mix(k,g.rgb/g.a*(.93+.12*ns(p*60.)),smoothstep(0.,.75,g.a));
 float dc=oscuro>.5?1.:-1.;for(int i=0;i<3;i++){float f=float(i),qq=floor(q/(7.+f*4.)),x=(h1(qq*3.3+f*7.)-.5)*2.*W.x+.01*sin(p.y*3.+f);k+=dc*ds*.3*step(.45,h1(qq+f*2.))*smoothstep(.0022,.0006,abs(p0.x-x))*(.4+.6*ns(vec2(p.y*9.,qq)));}
 vec2 u=p0*5.,gg=floor(u);float hh=h2(gg+q*1.3);vec2 o=vec2(h2(gg+q*2.1),h2(gg-q*1.9))-.5;k+=dc*step(1.-.07*ds,hh)*smoothstep(.055,.03,length((fract(u)-.5-o*.7)*vec2(1.,.6+hh)))*.55;
 // banda de sonido óptica: la propia música dibujada al margen
-if(U[8]>.5){float x=(p0.x+W.x)/.2;if(x<1.){float yy=(p0.y+W.y)/(2.*W.y)*47.;int n=int(clamp(yy,0.,46.));float v=mix(Bs[n],Bs[n+1],fract(yy));float on=aa(abs(x-.5)-(.05+.4*v)*(.72+.28*step(.5,fract(yy*2.))));k=mix(vec3(.03),vec3(.95,.92,.82),on);k*=1.-aa(abs(x-.985)-.012)*.8;}}
+if(U[8]>.01){float x=(p0.x+W.x)/.2+1.-U[8];if(x<1.){float yy=(p0.y+W.y)/(2.*W.y)*47.;int n=int(clamp(yy,0.,46.));float v=mix(Bs[n],Bs[n+1],fract(yy));float on=aa(abs(x-.5)-(.05+.4*v)*(.72+.28*step(.5,fract(yy*2.))));k=mix(vec3(.03),vec3(.95,.92,.82),on);k*=1.-aa(abs(x-.985)-.012)*.8;}}
 vec2 e=abs(p0)-(W-.05);float ma=length(max(e+.06,0.))-.06;k*=mix(1.,smoothstep(.055,.0,ma),.35+.4*ds);return k;}`},
-{d:0,n:'Osciloscopio',m:'música clásica ligera, orquesta y primera electrónica',mano:'osc',capas:2,trans:1,luz:1,w:0,z:.1,zoom:0,tintas:1,tdef:['tur','ros','ama'],fdef:'#15213f',
+{d:0,n:'Osciloscopio',voz:0,m:'música clásica ligera, orquesta y primera electrónica',mano:'osc',capas:2,trans:1,luz:1,w:0,z:.1,zoom:0,tintas:1,tdef:['tur','ros','ama'],fdef:'#15213f',
 com:[{n:'Concierto',v:{col:['tur','ros','ama'],fon:'#15213f',dec:60,sue:1,ret:0}},{n:'Fósforo verde',v:{col:['ver'],fon:'#141316',dec:0,sue:0,ret:1}},{n:'Crepúsculo',v:{col:['ama','bla','nar'],fon:'#8e2a1c',dec:75,sue:1,ret:0}},{n:'Malva',v:{col:['ros','tur','bla'],fon:'#3b1d6e',dec:65,sue:1,ret:0}}],
 aj:[{k:'fig',n:'Figuras en escena',d:2,min:1,max:4,f:v=>v},{k:'sen',n:'Fuerza de la señal',d:35,a:'Curva pura',b:'Manda la onda'},{k:'gir',n:'Giro en el espacio',d:45,a:'Casi quieto',b:'Vueltas rápidas'},{k:'fos',n:'Estela del fósforo',d:35,a:'Haz limpio',b:'Deja velos de luz'},{k:'bri',n:'Resplandor',d:50},{k:'gro',n:'Grosor del haz',d:100,min:40,max:260},{k:'cam',n:'Cambio de figura',d:14,min:4,max:60,f:v=>v>=60?'Nunca':'cada '+v+' s'},{k:'dec',n:'Decorado pintado',d:60,a:'Pantalla lisa',b:'Nubes y focos'}],
 op:[{k:'sue',n:'Suelo con reflejo',d:1},{k:'ret',n:'Retícula del aparato',d:0}],g:`uniform sampler2D PC1;uniform vec3 Fo;
 vec3 haz(vec2 p){vec2 u=puv(p);vec3 a=texture(PC,u).rgb,b=max(texture(PC1,u).rgb-.05,0.)*1.06;return a+b;}
-vec3 scene(vec2 p){vec2 W=R/min(R.x,R.y);float de=U[7]*.01,br=U[4]*.01;float hz=-.5*W.y,al=step(p.y,hz)*step(.5,U[8]);
+vec3 scene(vec2 p){vec2 W=R/min(R.x,R.y);float de=U[7]*.01,br=U[4]*.01;float hz=-W.y*(1.02-.52*U[8]),al=step(p.y,hz);
 // decorado: degradado, nubes de pincel y focos que siguen despacio a cada banda
 float y=p.y/W.y*.5+.5;vec3 cal=Fo.gbr*.55+Fo*.6+vec3(.05);float nu=fb(vec2(p.x*.9+Y*.012,p.y*1.9)+fb(p*1.7+3.)*1.1),pi=ns(p*vec2(5.,60.)+nu*5.)*.5+.5;
 vec3 k=Fo*mix(.62,1.05,1.-y*.6);k=mix(k,cal*(.75+.35*pi),de*.62*smoothstep(.42,.78,nu)*smoothstep(.0,.35,y));k*=mix(1.,.86+.2*pi,de);
 for(int i=0;i<3;i++){float f=float(i),v=i==0?V.x:i==1?V.y:V.z;vec2 o=vec2(sin(Y*.05+f*2.1)*W.x*.75,.15*W.y+.35*sin(Y*.037+f*1.7)*W.y);float d=length((p-o)*vec2(1.,1.25));k+=mix(cal,vec3(1.,.93,.8),.35)*de*(.06+.24*v)*smoothstep(.75+.25*v,.0,d);}
-if(U[8]>.5&&p.y<hz){float t=(hz-p.y)/(W.y*.5);k=mix(k*.55,Fo*.22,t)*(.85+.25*ns(vec2(p.x*3./(t+.15),30.*t)));}
+if(p.y<hz){float t=(hz-p.y)/(W.y*.5);k=mix(k*.55,Fo*.22,t)*(.85+.25*ns(vec2(p.x*3./(t+.15),30.*t)));}
 k*=1.-.32*dot(p/W,p/W);
 // haz: núcleo, velo de fósforo y resplandor
 vec2 q=p;float at=1.;if(al>.5){float t=hz-p.y;q=vec2(p.x+.012*sin(t*70.+Y)*t*2.,hz+t*1.35);at=.42*exp(-t*2.2);}
 vec3 l=haz(q);vec3 g=vec3(0);float ro=(.018+.05*br)*(1.+al*1.6);for(int i=0;i<10;i++){float a=float(i)*2.4,r=ro*sqrt(float(i)+.6)*.42;g+=haz(q+r*vec2(cos(a),sin(a)));}
 l=l*(1.-al*.45)+g*.1*(.35+1.5*br);l*=at;
-if(U[9]>.5){vec2 c=abs(fract(p*2.5+.5)-.5)/2.5;float m=max(aa(c.x-.0012),aa(c.y-.0012));vec2 e=abs(fract(p*12.5+.5)-.5)/12.5;float tk=max(aa(max(e.x-.001,abs(p.y)-.018)),aa(max(e.y-.001,abs(p.x)-.018)));k+=max(m*.5,tk)*(Fo*.8+vec3(.09,.13,.11));}
+if(U[9]>.01){vec2 c=abs(fract(p*2.5+.5)-.5)/2.5;float m=max(aa(c.x-.0012),aa(c.y-.0012));vec2 e=abs(fract(p*12.5+.5)-.5)/12.5;float tk=max(aa(max(e.x-.001,abs(p.y)-.018)),aa(max(e.y-.001,abs(p.x)-.018)));k+=U[9]*max(m*.5,tk)*(Fo*.8+vec3(.09,.13,.11));}
 return 1.-(1.-min(k,1.))*exp(-l*1.35);}`},
-{d:0,n:'Noche urbana',m:'baladas de desamor y jazz noir',w:0,z:.1,g:`float bx(vec2 p,vec2 c,vec2 b){vec2 d=abs(p-c)-b;return max(d.x,d.y);}
+{d:0,n:'Noche urbana',voz:0,m:'baladas de desamor y jazz noir',w:0,z:.1,g:`float bx(vec2 p,vec2 c,vec2 b){vec2 d=abs(p-c)-b;return max(d.x,d.y);}
 float sg(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
 float fig(vec2 q){float d=length(vec2(q.x,max(q.y-.6,0.)*1.05)-vec2(clamp(q.x,-.075,.075),0.))-.115;d=max(d,-q.y);d=min(d,bx(q,vec2(0,.77),vec2(.032,.06)));d=min(d,length((q-vec2(0,.87))*vec2(1.15,1.))-.09);d=min(d,bx(q,vec2(0,.935),vec2(.155,.011)));return min(d,bx(q,vec2(0,.985),vec2(.088-.25*max(q.y-.97,0.),.05)));}
 float neon(vec2 p){float d=9.;vec2 q=p-vec2(0,.21);float w=.05,h=.075;
@@ -223,7 +227,7 @@ c=mix(c,c*1.5+vec3(.02,.03,.02),aa(bx(p,vec2(0,.335),vec2(9.,.022))));c*=1.-.5*a
 // planta de arriba
 for(int i=0;i<5;i++){float f=float(i);vec2 o=vec2(-1.42+f*.72,.66);float d=bx(p,o,vec2(.165,.2));c=mix(c,c*1.55+.015,aa(d-.022));
 vec3 g=mix(vec3(.01,.03,.045),vec3(.03,.09,.11),smoothstep(-.2,.2,p.y-o.y+(p.x-o.x)));
-if(i==2){vec2 q=p-o;g=och*(.62+.35*V.y+.12*M)*(1.-.35*smoothstep(.0,.25,abs(q.x+.06)));float pe=.4*sin(Y*.16)*.16;g=mix(g,vec3(.05,.07,.06),aa(fig((q-vec2(pe,-.4))/.46)*.46));float bl=.115+.015*sin(Y*.05);g=mix(g,vec3(.5,.45,.25)*(.6+.4*step(.5,fract(q.y*46.))),aa(-(q.y-bl)));}
+if(i==2){vec2 q=p-o;g=och*(.5+.2*V.y+.65*VZ)*(1.-.35*smoothstep(.0,.25,abs(q.x+.06)));float pe=.4*sin(Y*.16)*.16;g=mix(g,vec3(.05,.07,.06),aa(fig((q-vec2(pe,-.4))/.46)*.46));float bl=.115+.015*sin(Y*.05);g=mix(g,vec3(.5,.45,.25)*(.6+.4*step(.5,fract(q.y*46.))),aa(-(q.y-bl)));}
 g*=1.-.8*aa(abs(p.y-o.y)-.007);c=mix(c,g,aa(d));c=mix(c,c*.35,aa(bx(p,o-vec2(0,.235),vec2(.2,.014))));}
 if(p.y>1.02){float y=p.y-1.02;c=mix(c*1.3,mix(vec3(.05,.13,.15),vec3(.01,.03,.06),smoothstep(0.,1.,y)),aa(-(y-.05)));}
 // escaparate del bar vacío
@@ -243,12 +247,12 @@ vec2 z=vec2(xx-(mod(Y*.06,3.6)-1.8),t);float sm=smoothstep(.02,-.02,fig(vec2(z.x
 g=mix(g,vec3(.72,.62,.31)*lamp*(.75+.35*br),w*(1.-.8*sm)*.85);g=mix(g,g*.35,aa(abs(t-.3)-.008));if(t>.3)g*=.62;
 g+=vec3(1.,.2,.13)*fl*.35*exp(-abs(p.x+.82+.02*sin(t*60.))*11.)*exp(-t*2.6)*(.4+ns(vec2(p.x*24.,t*42.)));c=g;}
 // vapor de alcantarilla: sigue al saxo
-{float h=p.y+.52;if(h>0.){float x=(p.x+.72+.05*sin(h*5.-Y*.5)-.16*h)/(.045+.2*h);float sm=exp(-x*x)*smoothstep(0.,.08,h)*exp(-h*1.9)*smoothstep(.25,.75,fb(vec2(p.x*7.,h*4.5-Y*.42)));c+=vec3(.42,.46,.38)*sm*(.12+.85*V.y+.45*M);}}
+{float h=p.y+.52;if(h>0.){float x=(p.x+.72+.05*sin(h*5.-Y*.5)-.16*h)/(.045+.2*h);float sm=exp(-x*x)*smoothstep(0.,.08,h)*exp(-h*1.9)*smoothstep(.25,.75,fb(vec2(p.x*7.,h*4.5-Y*.42)));c+=vec3(.42,.46,.38)*sm*(.1+.35*V.y+1.15*VZ);}}
 // rótulo
 vec2 u=p-vec2(-.82,.0);c=mix(c,vec3(.02,.045,.05),aa(bx(u,vec2(0,0),vec2(.105,.335))));c=mix(c,vec3(.09,.16,.15),aa(abs(bx(u,vec2(0),vec2(.098,.328)))-.003));
 float d=neon(u);c+=vec3(1.,.16,.09)*fl*(.0042/(d+.006)+.03*exp(-d*5.));c=mix(c,vec3(1.,.8,.68),smoothstep(.0085,.004,d)*fl);
 return c*(1.-.09*dot(p,p))+(h2(gl_FragCoord.xy+fract(Y)*37.)-.5)*.022;}`},
-{d:0,n:'Collage',m:'música concreta y vanguardia',mano:'collage',w:0,z:.35,g:`vec3 scene(vec2 p){float k=floor(C/16.);p=(p-.3*(vec2(h1(k*3.1),h1(k*7.7))-.5)*step(.5,h1(k*7.3)))*mix(.96,.56,step(.5,h1(k*7.3)));
+{d:0,n:'Collage',voz:0,m:'música concreta y vanguardia',mano:'collage',w:0,z:.35,g:`vec3 scene(vec2 p){float k=floor(C/16.);p=(p-.3*(vec2(h1(k*3.1),h1(k*7.7))-.5)*step(.5,h1(k*7.3)))*mix(.96,.56,step(.5,h1(k*7.3)));
 // corte de cinta: franjas que saltan con cada golpe de medios
 float bd=floor(p.y*5.+h1(floor(C))*3.),hb=h1(bd*1.9+floor(C)*2.3);p.x+=(hb-.5)*.42*N*step(.55,hb);
 vec3 c=texture(PC,puv(p)).rgb;vec4 h=texture(PH,puv(p));vec3 n=nrm(p,1.5);vec3 l=normalize(vec3(-.55,.6,.62));
@@ -257,7 +261,7 @@ c*=.94+.1*ns(p*150.)+.05*(fb(p*7.)-.5);
 // interferencia de radio
 float ln=step(.86,h1(floor(p.y*34.)+floor(Q)*5.));float st=h2(floor(vec2(p.x*120.,p.y*150.))+floor(Q));c=mix(c,vec3(step(.5,st))*vec3(.95,.92,.82),ln*J*.8);
 return c*(1.-.05*dot(p,p));}`},
-{d:0,n:'Recortes',m:'hard bop',g:`vec3 q5(float n){int i=int(mod(n,5.));return i==0?vec3(.93,.29,.16):i==1?vec3(.1,.22,.55):i==2?vec3(.95,.7,.16):i==3?vec3(.07,.06,.09):vec3(.13,.55,.52);}
+{d:0,n:'Recortes',voz:.3,m:'hard bop',g:`vec3 q5(float n){int i=int(mod(n,5.));return i==0?vec3(.93,.29,.16):i==1?vec3(.1,.22,.55):i==2?vec3(.95,.7,.16):i==3?vec3(.07,.06,.09):vec3(.13,.55,.52);}
 vec3 scene(vec2 p){vec3 c=vec3(.96,.9,.78);p*=rt(-.12);
 for(int i=0;i<9;i++){float f=float(i),k=(C+f*1.7)/8.,n=floor(k),e=smoothstep(0.,.22,fract(k));
 vec2 a=vec2(h1(n*3.1+f*7.),h1(n*5.3+f*11.))*2.6-1.3,b=vec2(h1((n+1.)*3.1+f*7.),h1((n+1.)*5.3+f*11.))*2.6-1.3;
@@ -349,7 +353,7 @@ c+=pal(r*.35+f*.22+T*.07)*pow(.011*(.7+(i<2?1.2*L+1.2*B:i==2?1.8*M+N:1.1*H+.6*J)
 const DEC=[['50s','"Bowlby One"'],['60s','Shrikhand'],['70s','Monoton'],['80s','Audiowide'],['90s','"Rubik Glitch"'],['Hoy','Syne']];
 
 /* ---------- Estado ---------- */
-const DEF={v:3,s:8,baj:100,med:100,agu:100,vel:100,tra:35,hue:0,sym:0,auto:false,flip:false,x:{}};
+const DEF={v:3,s:8,baj:100,med:100,agu:100,voz:100,vel:100,tra:35,hue:0,sym:0,sua:3,auto:false,flip:false,x:{}};
 let st={...DEF};try{const o=JSON.parse(localStorage.getItem('luces')||'null');if(o){if(!o.v)o.s+=4;else if(o.v===2&&o.s>3)o.s+=2;if(!o.n&&(o.v===3&&o.s>1||o.v<3&&o.s>1||!o.v&&o.s>1))o.s+=2;st={...DEF,...o,v:3};const x=SC.findIndex(e=>e.n===o.n);if(x>=0)st.s=x}}catch{}
 if(!SC[st.s])st.s=8;
 const val=(i,k,d)=>st.x?.[SC[i].n]?.[k]??d;
@@ -357,7 +361,7 @@ const save=()=>{st.n=SC[st.s].n;try{localStorage.setItem('luces',JSON.stringify(
 const say=t=>$('msg').textContent=t;
 
 /* ---------- Oído: niveles, golpes y tempo ---------- */
-const HZ=50,N=400,F=new Float32Array(16),au={L:0,M:0,H:0,E:0,B:0,N:0,J:0,q:0,bpm:112,conf:0,ph:0,cnt:0,hold:0,sw:0};
+const HZ=50,N=400,F=new Float32Array(16),au={L:0,M:0,H:0,E:0,B:0,N:0,J:0,Z:0,VZ:0,VF:.5,q:0,bpm:112,conf:0,ph:0,cnt:0,hold:0,sw:0};
 let paused=false,ctx,an,an2,buf,buf2,src=null,mode='demo',stream,player,url;
 const on=new Float32Array(N);let oi=0,acc=0,last=performance.now(),pk=0,tick=0,up=0,wait=0;
 // Cada banda se mide contra su propio mínimo y máximo recientes: así funciona igual con música baja o alta.
@@ -381,6 +385,7 @@ function hear(){const now=performance.now();const dt=Math.min(.25,(now-last)/100
  if(mode==='demo'){au.conf=1;au.E+=(.8-au.E)*dt;au.st=au.st||0;
   while(au.ph>=1){au.ph-=1;au.st++;}
   const s=Math.floor((au.st+au.ph)*4);if(s!==au.sx){au.sx=s;const k=s%16;if(k%4===0){hit('B',[1,.5,.8,.35][k/4]);au.hold?au.cnt++:beat(now)}if([3,6,11,14].includes(k))hit('N',1);if(k%2===0&&k%4||k===15){hit('J',1);au.q++}}
+  {const f=now/1000%13,c=f<8.5?Math.max(0,Math.sin(f*2.1))**.5*.9:0;au.VZ+=(c-au.VZ)*Math.min(1,dt*7);au.VF+=(.45+.28*Math.sin(now/1300)+.14*Math.sin(now/410)-au.VF)*Math.min(1,dt*5);if(c>.4&&!canto.on){canto.on=1;hit('Z',.8)}else if(c<.1)canto.on=0}
   au.L=Math.max(au.B*.9,.05);au.M=.2+.15*Math.sin(now/900)+.6*au.N;au.H=.05+.75*au.J;
   for(let i=0;i<16;i++)F[i]=(i<5?au.L:i<11?au.M:au.H)*(.7+.3*Math.sin(i*2.1+now/400))}
  else if(an){an.getByteFrequencyData(buf);an2.getByteFrequencyData(buf2);let span=0,flux=0;
@@ -392,16 +397,29 @@ function hear(){const now=performance.now();const dt=Math.min(.25,(now-last)/100
     if(b.g==='J')au.q++;if(b.g==='B')beat(now);else if(b.g==='N'&&now-(au.lb||0)>1500){beat(now);au.lb=now-1100}}
    if(x<thr*.75)b.arm=true;const a=Math.min(1,dt/1.2);b.d+=(Math.abs(x-b.m)-b.d)*a;b.m+=(x-b.m)*a;flux+=x*(b.g==='B'?1.6:1)}
   const hz=ctx.sampleRate/an.fftSize;for(let i=0;i<16;i++){const a=Math.max(1,Math.round(50*1.38**i/hz)),z=Math.max(a+1,Math.round(50*1.38**(i+1)/hz));let v=0;for(let j=a;j<z;j++)v+=buf[j];const n=level(fr[i],v/(z-a),dt);F[i]+=(n-F[i])*(n>F[i]?Math.min(1,dt*35):1-Math.exp(-dt*8))}
+  canto(now,dt);
   au.E+=(Math.max(0,Math.min(1,(span-14)/20))-au.E)*Math.min(1,dt*2);
   pk=Math.max(pk,flux);acc+=dt;while(acc>=1/HZ){acc-=1/HZ;on.copyWithin(0,1);on[N-1]=pk;pk=0;oi++}
   if(now-tick>500&&oi>HZ*3){tick=now;const t=tempo(on.slice(Math.max(0,N-oi)));if(t&&au.E>.1){au.conf+=(t.conf-au.conf)*.4;if(Math.abs(t.bpm/au.bpm-1)<.06){au.sw=0;au.bpm+=(t.bpm-au.bpm)*.35}else if(++au.sw>2){au.sw=0;au.bpm=t.bpm}}else au.conf*=.6}}
  // Ritmo marcado a mano: los golpes graves los pone el reloj
  if(mode!=='demo')while(au.ph>=1){au.ph-=1;if(au.hold){au.cnt++;hit('B',Math.max(au.B,.9*Math.min(1,au.E*2)));if(st.auto&&au.cnt%32===0)next(1,true)}}}
 setInterval(hear,16);
+// Voz: busca una melodía afinada en la zona del canto. Mira lo periódica que es la onda, su fuerza y, en estéreo, si está en el centro.
+const vr=rng();let an3,aM,aS,aR,tv,bM,bS,bR,vt=0,puls=0;
+function canto(now,dt){if(!an3)return;an3.getFloatTimeDomainData(tv);const D=Math.max(1,Math.round(ctx.sampleRate/8000)),fs=ctx.sampleRate/D,n=tv.length/D|0,x=canto.x&&canto.x.length===n?canto.x:(canto.x=new Float32Array(n));let e=0;for(let i=0;i<n;i++){x[i]=tv[i*D];e+=x[i]*x[i]}
+ let br=0,bl=0;const l0=Math.floor(fs/850),l1=Math.ceil(fs/115),c=[];if(e>1e-7)for(let l=l0-1;l<=l1+1;l++){let a=0,b=0,d=0;for(let i=0;i<n-l;i+=1){a+=x[i]*x[i+l];b+=x[i]*x[i];d+=x[i+l]*x[i+l]}c[l]=a/Math.sqrt(b*d+1e-12);}
+ for(let l=l0;l<=l1;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>br+.04){br=c[l];bl=l}
+ const hz=ctx.sampleRate/an2.fftSize,med=(b,h,a,z)=>{let s=0,k=0;for(let i=Math.round(a/h);i<=z/h;i++){s+=b[i];k++}return s/k},niv=level(vr,med(buf2,hz,300,3400),dt);
+ let cen=1;aR.getByteFrequencyData(bR);if(med(bR,ctx.sampleRate/1024,300,3400)>6){aM.getByteFrequencyData(bM);aS.getByteFrequencyData(bS);const h=ctx.sampleRate/1024;cen=.25+.75*Math.max(0,Math.min(1,(med(bM,h,300,3400)-med(bS,h,300,3400)-6)/32))}
+ const per=Math.max(0,Math.min(1,(br-.46)/.3)),v=Math.min(1,(.3+.75*niv)*per*per*(3-2*per)*cen*Math.min(1,au.E*2));puls+=((bl?1:0)*per-puls)*Math.min(1,dt*9);
+ const t=v*Math.min(1,puls*1.5);au.VZ+=(t-au.VZ)*(1-Math.exp(-dt*(t>au.VZ?11:3.2)));if(bl&&per>.3){const f=Math.max(0,Math.min(1,Math.log2(fs/bl/115)/2.8));au.VF+=(f-au.VF)*Math.min(1,dt*9)}
+ if(au.VZ>.3&&!canto.on){canto.on=1;hit('Z',au.VZ)}else if(au.VZ<.14)canto.on=0}
 function wire(node,k){ctx||=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;buf=new Uint8Array(an.frequencyBinCount);
  an2=ctx.createAnalyser();an2.fftSize=1024;an2.smoothingTimeConstant=0;an2.minDecibels=-100;an2.maxDecibels=-20;an.minDecibels=-100;an.maxDecibels=-12;buf2=new Uint8Array(an2.frequencyBinCount);
  for(const b of BD){b.lo=null;b.h=[];b.m=0;b.d=4}for(const f of fr)f.lo=null;
- src=node(ctx);src.connect(an);src.connect(an2);oi=0;on.fill(0);au.conf=0;tick=0;mode=k;pause(false)}
+ src=node(ctx);src.connect(an);src.connect(an2);
+ const hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=170;lp.type='lowpass';lp.frequency.value=1100;an3=ctx.createAnalyser();an3.fftSize=2048;tv=new Float32Array(2048);src.connect(hp);hp.connect(lp);lp.connect(an3);
+ const sp=ctx.createChannelSplitter(2),G=v=>{const g=ctx.createGain();g.gain.value=v;return g},A=()=>{const a=ctx.createAnalyser();a.fftSize=1024;a.smoothingTimeConstant=.5;a.minDecibels=-100;a.maxDecibels=-20;return a},l=G(.5),q=G(.5),ql=G(-.5);aM=A();aS=A();aR=A();src.connect(sp);sp.connect(l,0);sp.connect(q,1);sp.connect(ql,1);l.connect(aM);q.connect(aM);l.connect(aS);ql.connect(aS);sp.connect(aR,1);bM=new Uint8Array(512);bS=new Uint8Array(512);bR=new Uint8Array(512);vr.lo=null;au.VZ=0;oi=0;on.fill(0);au.conf=0;tick=0;mode=k;pause(false)}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;player?.pause();player=null;if(url)URL.revokeObjectURL(url);url=null;src?.disconnect();src=null;an=null;mode='demo';$('mic').textContent='Escuchar';$('mic').setAttribute('aria-pressed',false);$('sis').textContent='Audio del equipo';$('sis').setAttribute('aria-pressed',false);pause(false)}
 // La pausa solo existe en la demostración: congela el ritmo simulado y la imagen
 function pause(v){paused=v;$('pau').hidden=mode!=='demo';$('pau').textContent=v?'Reanudar':'Pausar';$('pau').setAttribute('aria-pressed',v)}
@@ -411,7 +429,7 @@ $('mic').onclick=async()=>{if(mode==='mic'){stop();say(DEMO);return}
  say('Pidiendo permiso para el micro…');
  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});stop();stream=s;wire(c=>c.createMediaStreamSource(s),'mic');
   s.getTracks()[0].onended=()=>{if(stream===s){stop();say('El micro se ha desconectado. Pulsa Escuchar para volver a usarlo.')}};
-  $('mic').textContent='Dejar de escuchar';$('mic').setAttribute('aria-pressed',true);say('Micro activo. Pon música: las tres barras deben moverse con ella. El sonido no se graba ni se envía.')}
+  $('mic').textContent='Dejar de escuchar';$('mic').setAttribute('aria-pressed',true);say('Micro activo. Pon música: las barras deben moverse con ella. El sonido no se graba ni se envía.')}
  catch(e){say(e.name==='NotFoundError'?'No encuentro ningún micro en este aparato.':(WEB?'El micro está bloqueado para esta página. Toca el icono que hay junto a la dirección, permite el micrófono y vuelve a pulsar Escuchar.':'No tengo acceso al micro. Dentro de la app de Claude está bloqueado: abre esta página en Chrome y acepta el permiso.')+' Mientras tanto puedes cargar una canción más abajo.');if(mode==='demo')$('d2').open=true}};
 // Sonido de una pestaña o de todo el equipo, sin micro. Solo existe en navegadores de ordenador.
 if(WEB&&navigator.mediaDevices?.getDisplayMedia&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))$('sis').hidden=false;
@@ -424,7 +442,7 @@ $('sis').onclick=async()=>{if(mode==='sys'){stop();say(DEMO);return}
   stop();stream=s;wire(c=>c.createMediaStreamSource(new MediaStream([t])),'sys');
   // La imagen compartida no se usa ni se guarda; se mantiene porque sin ella el navegador puede cortar el sonido
   for(const k of s.getTracks())k.onended=()=>{if(stream===s){stop();say('Se ha dejado de compartir el audio. Pulsa Audio del equipo para volver a usarlo.')}};
-  $('sis').textContent='Dejar el audio del equipo';$('sis').setAttribute('aria-pressed',true);say('Oyendo el audio del equipo. Pon música: las tres barras deben moverse con ella. No se graba ni se envía nada.')}
+  $('sis').textContent='Dejar el audio del equipo';$('sis').setAttribute('aria-pressed',true);say('Oyendo el audio del equipo. Pon música: las barras deben moverse con ella. No se graba ni se envía nada.')}
  catch(e){s?.getTracks().forEach(t=>t.stop());say(e.name==='NotAllowedError'?'No se ha compartido nada. Si no has cancelado tú, revisa que el sistema deje a tu navegador grabar la pantalla y el audio.':'Este navegador no deja capturar el audio del equipo. Prueba con Chrome o Edge.')}};
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop();url=URL.createObjectURL(f);const a=new Audio(url);a.loop=true;player=a;
@@ -500,7 +518,7 @@ function lienzo(m){const ar=cv.clientWidth/Math.max(1,cv.clientHeight);let z=lz[
  // Al girar la pantalla se conserva lo pintado, recortado al nuevo formato
  if(v){const a=Math.max(ps[0]/v.ps[0],ps[1]/v.ps[1]),w2=ps[0]/v.ps[0]/a*v.w/2,h2=ps[1]/v.ps[1]/a*v.h/2,A=gl.createFramebuffer(),D=gl.createFramebuffer();gl.bindFramebuffer(gl.READ_FRAMEBUFFER,A);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,D);
   b.forEach((c,j)=>{for(const i of[0,1]){gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,v.b[j].tx[i],0);gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.tx[i],0);gl.blitFramebuffer(v.w/2-w2|0,v.h/2-h2|0,v.w/2+w2|0,v.h/2+h2|0,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.LINEAR)}});
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(A);gl.deleteFramebuffer(D);z.ob=v.ob;z.fi=v.fi;z.tt=v.tt;z.fr=0;z.k=v.k;z.lc=v.lc;[...v.b,v.tmp].forEach(c=>{if(!c)return;c.tx.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(c.f)});return z}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(A);gl.deleteFramebuffer(D);z.ob=v.ob;z.hv=v.hv;z.fi=v.fi;z.tt=v.tt;z.fr=0;z.k=v.k;z.lc=v.lc;[...v.b,v.tmp].forEach(c=>{if(!c)return;c.tx.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(c.f)});return z}
  blanco(z);
  // Arranca con la obra ya empezada
  for(let i=0;i<(m==='goteo'?400:m==='cine'?30:m==='osc'?1:46);i++){const e=[],q=m==='goteo'?13:5;if(i%q===0)e.push(['B',rnd(.5,1)]);if(i%(q-1)===1)e.push(['N',1]);if(i%(m==='goteo'?9:3)===2)e.push(['J',1]);if(i%q===0)z.L=rnd(.25,.95);MANO[m](z,1/30,e,.6,.6);if(i%40===39)flush(z)}flush(z);return z}
@@ -522,10 +540,17 @@ function flush(z){for(const c of z.b)if(c.q.length){dibuja(z,c,c.q);c.q.length=0
 function gota(z,x,y,a,v,o){z.pt.push({x,y,a,v,cp:z.cp,w:0,dr:0,r:.008,l:.5,t:0,k:0,c:TI.neg,al:1,...o})}
 function vuela(z,dt){z.pt=z.pt.filter(g=>{z.cp=g.cp;const n=Math.max(1,Math.ceil(g.v*dt/.05));for(let i=0;i<n;i++){const h=dt/n,x=g.x,y=g.y,q=1-g.t/g.l,r0=g.r*(g.k||g.cae?1:Math.sqrt(Math.max(q,.05)));g.t+=h;if(g.tw)g.w+=gau()*g.tw*Math.sqrt(h)*2;g.a+=g.w*h;g.v*=Math.exp(-g.dr*h);g.x+=Math.cos(g.a)*g.v*h;g.y+=Math.sin(g.a)*g.v*h;
   const r1=g.r*(g.k||g.cae?1:Math.sqrt(Math.max(1-g.t/g.l,.05)));put(z,g.k,[x,y,r0],[g.x,g.y,r1],g.c,g.al,g.c===TI.pla?1:g.mt||0);if(g.t>=g.l){if(z.cho&&g.gota&&!g.tw&&Math.sin(g.a)<-.9&&(g.n||0)<5&&g.y>-z.ps[1]){z.hum.push({x:g.x,y:g.y,r:g.r,c:g.c,cp:g.cp,mt:g.mt,n:g.n||0});if(z.hum.length>14)z.hum.shift()}if(g.gota)put(z,0,[g.x,g.y,g.r*(g.cae?1.06:1.25)],[g.x,g.y-.002,g.r*(g.cae?1.04:1.2)],g.c,1,g.mt||0);return false}}return true})}
+// La voz como un trazo continuo: avanza mientras se canta, sube y baja con la melodía y engorda con la fuerza
+function trazoVoz(z,dt,tipo,rr){const v=au.VZ*g1(3),X=z.ps[0]/1.14,Y=z.ps[1]/1.14,o=z.vo||(z.vo={on:0});if(v<.1){o.on=0;return}
+ const yy=(au.VF-.5)*1.5*Y+(o.b||0);if(!o.on){o.on=1;o.d=o.x>0||o.x===undefined?1:-1;o.x=-o.d*rnd(.55,.9)*X;o.b=gau()*.3*Y;o.y=(au.VF-.5)*1.5*Y+o.b;o.c=tinta(z);o.r=.002}
+ const x0=o.x,y0=o.y,r0=o.r,n=3;for(let i=0;i<n;i++){const a=o.x,b=o.y,c=o.r,h=dt/n;o.x+=o.d*(.16+.3*v)*h*X/.9;o.y+=(yy-o.y)*(1-Math.exp(-h*9));o.r+=(rr*(.25+Math.min(1.3,v))-o.r)*(1-Math.exp(-h*10));put(z,tipo,[a,b,c],[o.x,o.y,o.r],o.c,1,o.c===TI.pla?1:0)}
+ if(Math.abs(o.x)>X)o.on=0}
+// Historia de la melodía, para dibujarla como una línea entera
+function memoVoz(z,dt){const h=z.hv||(z.hv=[]);z.hd=(z.hd||0)+dt;if(z.hd>.045){z.hd=0;h.unshift([au.VF,au.VZ*g1(3)]);if(h.length>90)h.pop()}return h}
 const MANO={
  // Osciloscopio: cada figura es un haz de luz que recorre una curva cerrada en el espacio, deformada por la onda real del sonido.
  // Graves: tamaño y salto hacia el público. Medios: se abre la curva. Agudos: rizado fino del haz y chispas.
- osc(z,dt,ev){const V=(k,d)=>val(z.i,k,d),X=z.ps[0]/1.14,Y=z.ps[1]/1.14,N=360,sen=(V('sen',35)/100)**1.4*2.4,gir=V('gir',45)/45,gro=V('gro',100)/100,nf=V('fig',2),cada=V('cam',14),B=au.L*g1(0),M=au.M*g1(1),H=au.H*g1(2),t=z.tt=(z.tt||0)+dt,TP=['lis','ani','ros','por','nud'],R=Math.min(X,Y);
+ osc(z,dt,ev){const V=(k,d)=>sua(z.i,k,d),X=z.ps[0]/1.14,Y=z.ps[1]/1.14,N=360,sen=(V('sen',35)/100)**1.4*2.4,gir=V('gir',45)/45,gro=V('gro',100)/100,nf=Math.round(V('fig',2)),cada=V('cam',14),B=au.L*g1(0),M=au.M*g1(1),H=au.H*g1(2),t=z.tt=(z.tt||0)+dt,TP=['lis','ani','ros','por','nud'],R=Math.min(X,Y);
   const nueva=a=>{const T=pick(TP.filter(k=>k!==a&&!(z.fi||[]).some(f=>f.a===k)));return{T,p:pick([[2,3],[3,4],[1,2],[3,5],[4,5]]),k:pick([3,4,5,7])}};
   z.fi=z.fi||[];while(z.fi.length<nf){const n=nueva();z.fi.push({a:n.T,pa:n,b:n.T,pb:n,m:1,sig:rnd(.6,1)*cada,ph:rnd(6),r:[rnd(6),rnd(6),rnd(6)],vr:[rnd(.2,.6)*pick([-1,1]),rnd(.25,.7)*pick([-1,1]),rnd(.05,.25)*pick([-1,1])],x:rnd(-X,X)*.5,y:0,z:1.5,vz:0,g:0,c:tinta(z),i:z.fi.length,on:0})}
   // La onda: del micro o del equipo; en la demostración, una suma de notas
@@ -536,7 +561,7 @@ const MANO={
    if(T==='ros'){const r=.3+.8*Math.abs(Math.cos(q.k*u/2+ph*.3))+.35*s;return[Math.cos(u)*r,Math.sin(u)*r,.45*Math.cos(q.k*u+ph)*ab]}
    if(T==='por'){const e=(.16+.5*ab)*Math.abs(Math.sin(u))+.3*Math.abs(s),c=22*u+ph*2;return[Math.sin(u)*1.15+Math.cos(c)*e*.22,.6*Math.sin(2*u)+Math.sin(c)*e*.62,Math.cos(c)*e*.6]}
    const r=.62+.3*Math.cos(q.k*u)+.3*s;return[Math.cos(2*u+ph*.1)*r*1.2,Math.sin(2*u+ph*.1)*r*1.2,.5*Math.sin(q.k*u)*(.6+ab*.6)]};
-  let hB=0,hJ=0;for(const[k,s]of ev){if(k==='B')hB=Math.max(hB,s);if(k==='J')hJ=Math.max(hJ,s);if(k==='N')for(const f of z.fi)f.va=(f.va||0)+rnd(.6,1.6)*s*pick([-1,1])}
+  const hv=memoVoz(z,dt);let hB=0,hJ=0;for(const[k,s]of ev){if(k==='B')hB=Math.max(hB,s);if(k==='J')hJ=Math.max(hJ,s);if(k==='N')for(const f of z.fi)f.va=(f.va||0)+rnd(.6,1.6)*s*pick([-1,1])}
   // el haz limpio se borra enseguida; el velo de fósforo, según el ajuste
   goma(z,z.b[0],1-Math.exp(-dt*30));z.dv=(z.dv||0)+dt/(.12+3.2*(V('fos',35)/100)**2.2);if(z.dv>.07){goma(z,z.b[1],1-Math.exp(-z.dv));z.dv=0}
   const luz=(c)=>{const m=Math.max(...c);return c.map(v=>.06+.94*v/m)};
@@ -549,24 +574,28 @@ const MANO={
    for(let i=0;i<=N;i++){const u=i/N*6.28319;let p=fig(f.b,f.pb,u,i,f.ph);if(mo<1){const o=fig(f.a,f.pa,u,i,f.ph);p=p.map((v,j)=>o[j]+(v-o[j])*mo)}const rz=1+H*.022*Math.sin(u*60+t*7);let x=p[0]*rz,y=p[1]*rz,h=p[2];[y,h]=[y*ca-h*sa,y*sa+h*ca];[x,h]=[x*cb+h*sb,h*cb-x*sb];[x,y]=[x*cc-y*sc,x*sc+y*cc];const e=2.6/(2.6+Math.max(-1.7,h*.9+f.z));P.push([f.x+x*S*e,f.y+y*S*e,e])}
    for(let i=0;i<N;i++){const A=P[i],Q=P[i+1],l=Math.hypot(Q[0]-A[0],Q[1]-A[1]),v=Math.min(1.25,.35+.012*R/(l+.004))*Math.min(1.5,A[2])*f.on,r=.0052*gro*Math.sqrt(A[2]);z.cp=0;put(z,6,[A[0],A[1],r],[Q[0],Q[1],r],bl,v);if(i%2===0){const q=P[Math.min(N,i+2)];put(z,6,[A[0],A[1],r*4.2],[q[0],q[1],r*4.2],col,v*.13);z.cp=1;put(z,6,[A[0],A[1],r*1.7],[q[0],q[1],r*1.7],col,Math.min(.22,v*dt*2.6*Math.min(1,V('fos',35)/35)))}}
    if(hJ&&vive){z.cp=0;for(let i=0;i<4*hJ;i++){const q=pick(P),d=Math.atan2(q[1]-f.y,q[0]-f.x)+gau()*.5;gota(z,q[0],q[1],d,rnd(.5,1.4),{k:6,r:rnd(.003,.006),l:rnd(.25,.6),dr:1.5,c:bl,al:.8})}}return true});
+  // la voz: una cinta de luz que cruza la escena siguiendo la melodía
+  {if(!z.cv||!z.pal.some(k=>TI[k]===z.cv))z.cv=tinta(z);if(canto.on&&!z.ca0)z.cv=tinta(z);z.ca0=canto.on;const c=luz(z.cv),q=c.map(v=>v*.6+.4);z.cp=0;for(let i=1;i<hv.length;i++){const[f,v]=hv[i],[g,w]=hv[i-1];if(v<.06&&w<.06)continue;const u=i/90,X2=X*1.05,P=(i,f)=>[X2-(i+z.hd/.045)*2*X2/89,.12*Y+(f-.5)*1.05*Y+.02*Math.sin(i*.4+t*3)],a=P(i,f),b=P(i-1,g),k=(1-u)**.7*Math.min(1,v*1.5),r=.004*gro*(1+2.2*v);put(z,6,[...a,r],[...b,r],q,k);put(z,6,[...a,r*5],[...b,r*5],c,k*.22)}}
   vuela(z,dt);flush(z)},
  // Cine sin cámara. Todo se vuelve a dibujar en cada fotograma, con pulso distinto.
  // Graves: pintura. Medios: signos y vibración. Agudos: puntos y rayitas sueltas.
- cine(z,dt,ev){const V=(k,d)=>val(z.i,k,d),[X,Y]=z.ps.map(v=>v/1.14),te=V('tem',45)/100,cad=V('cad',12);z.ob||(z.ob=[],z.fr=0,z.k=0,z.lc=[]);
+ cine(z,dt,ev){const V=(k,d)=>sua(z.i,k,d),[X,Y]=z.ps.map(v=>v/1.14),te=V('tem',45)/100,cad=V('cad',12);z.ob||(z.ob=[],z.fr=0,z.k=0,z.lc=[]);
   const lv=[au.L*g1(0),au.M*g1(1),au.H*g1(2)],nace=(tipo,x,y,g,vida,o)=>z.ob.push({tipo,x,y,g,vida,t:0,a:rnd(6.3),va:gau()*.35,vx:gau()*.03,vy:gau()*.03,c:tinta(z),sd:rnd(99),...o});
   for(const[k,s]of ev){const x=rnd(-X,X)*.88,y=rnd(-Y,Y)*.85;
    if(k==='B'){const n=V('pin',100)/100;for(let i=0;i<Math.floor(n+rnd());i++){const v=rnd()<.6,c=tinta(z),w=rnd(.07,.2)*(.6+.6*s);z.cp=0;if(rnd()<.35)put(z,4,[x,y,w*1.5/z.gr],[x,y,w/z.gr],c,.95);else{const L=rnd(.5,1.5),a=v?-Math.PI/2+gau()*.12:gau()*.5,u=x-Math.cos(a)*L*.5,e=y-Math.sin(a)*L*.5;gota(z,u,e,a,L*5,{k:3,r:w,l:.22,dr:.5,w:gau()*.6,c,al:.92})}}
    }
    if(k==='N'){for(let i=0;i<Math.floor(V('sig',100)/100+rnd());i++)nace(pick(['espiral','zigzag','rayos','lazo','peine','escalera','onda','tri','nido','cometa']),i?rnd(-X,X)*.88:x,i?rnd(-Y,Y)*.85:y,rnd(.09,.24)*(.6+.6*s),rnd(7,15)|0)}
    if(k==='J'){const n=Math.round(rnd(4,10)*Math.min(1.6,V('sig',100)/100)),a=rnd(6.3),fila=rnd()<.5,c=tinta(z);for(let i=0;i<n;i++){const d=fila?i*.055:0;nace(rnd()<.6?'punto':'raya',x+Math.cos(a)*d+(fila?0:gau()*.3),y+Math.sin(a)*d+(fila?0:gau()*.3),rnd(.008,.022),rnd(2,6)|0,{t:-(fila?i>>1:0),a:fila?a+1.57:rnd(6.3),va:0,c:fila?c:tinta(z)})}}}
-  vuela(z,dt);z.fr+=dt*cad;if(z.fr<1){flush(z);return}z.fr=Math.min(z.fr-1,1);z.k++;
+  const hv=memoVoz(z,dt);vuela(z,dt);z.fr+=dt*cad;if(z.fr<1){flush(z);return}z.fr=Math.min(z.fr-1,1);z.k++;
   // --- nuevo fotograma
   flush(z);goma(z,z.b[1],1-V('per',45)/100*.92);goma(z,z.b[0],Math.min(.5,.6/cad));z.cp=1;
   const linea=(pts,r,c,f=1)=>{const j=()=>gau()*.011*te*f;let[x0,y0]=pts[0];x0+=j();y0+=j();for(let i=1;i<pts.length;i++){const x=pts[i][0]+j(),y=pts[i][1]+j(),q=r*(1+gau()*.5*te);put(z,0,[x0,y0,q],[x,y,q],c);x0=x;y0=y}};
   // líneas que vibran como cuerdas, cada una con su nota
-  const n=V('lin',6),hz=(au.cnt>>5)%3===1,A=hz?X:Y,Q=hz?Y:X;while(z.lc.length<n)z.lc.push({c:tinta(z),f:rnd(2,7),p:rnd(6.3),d:rnd(-1,1)});z.lc.length=n;
+  const n=Math.round(V('lin',6)),hz=(au.cnt>>5)%3===1,A=hz?X:Y,Q=hz?Y:X;while(z.lc.length<n)z.lc.push({c:tinta(z),f:rnd(2,7),p:rnd(6.3),d:rnd(-1,1)});z.lc.length=n;
   z.lc.forEach((l,i)=>{if(!z.pal.some(k=>TI[k]===l.c)||rnd()<.004)l.c=tinta(z);const e=Math.min(1,F[2+Math.round(i*12/Math.max(1,n))]*(i*12/Math.max(1,n)<3?g1(0):i*12/Math.max(1,n)<9?g1(1):g1(2))/100*100||0);l.e=Math.max(e,(l.e||0)*.72);l.p+=.9+.2*i;const b=((i+.5)/n*2-1)*Q*(.62+.3*Math.sin(z.k*.011))+(Math.sin(z.k*.017+i*2.3)+Math.sin(z.k*.007+i*4.1))*.17*Math.min(1,6/n),P=[],in_=Math.sin(z.k*.013+i*1.9)*.09;let ru=0;
    for(let k=0;k<=72;k++){ru=ru*.8+gau()*.006*te;const u=k/36-1,w=Math.cos(u*1.5708)*l.e*.2*Math.sin(u*l.f*3+l.p)*(1+.4*Math.sin(u*17+l.p*2)),a=u*A*1.08;P.push(hz?[a,b+w+ru+in_*u]:[b+w+ru+in_*u,a])}linea(P,(.0028+.0065*l.e)*(.7+.6*Math.abs(Math.sin(i*2.7+1))),l.c,.25)});
+  // la voz: una línea gruesa que recorre la película con la forma de la melodía
+  {const L=hv.length,P=(i,f)=>{const a=(1-i/45)*A*1.05,b=(f-.5)*1.3*Q;return hz?[a,b]:[b,a]};if(!z.cv||rnd()<.006||!z.pal.some(k=>TI[k]===z.cv))z.cv=tinta(z);for(let i=1;i<L;i++){const[f,v]=hv[i],[g,w]=hv[i-1];if(v>.07&&w>.07){const a=P(i,f),b=P(i-1,g),j=()=>gau()*.006*te;put(z,0,[a[0]+j(),a[1]+j(),.003+.017*v],[b[0]+j(),b[1]+j(),.003+.017*w],z.cv)}}}
   // signos: se dibujan en unos pocos fotogramas, viven un momento y desaparecen
   z.ob=z.ob.filter(o=>{o.t++;if(o.t<=0)return true;if(o.t>o.vida)return false;o.x+=o.vx;o.y+=o.vy;o.a+=o.va*.5;const h=Math.min(1,o.t/3),q=(o.t>o.vida-3?(o.vida-o.t+1)/3:1),g=o.g*(.75+.25*h),ca=Math.cos(o.a),sa=Math.sin(o.a),m=(x,y)=>[o.x+(x*ca-y*sa)*g,o.y+(x*sa+y*ca)*g],R=.0058*q+.0015,cv=(N,f)=>{const P=[];for(let i=0;i<=N*h;i++)P.push(m(...f(i/N)));if(P.length>1)linea(P,R,o.c)},S=o.sd;
    if(o.tipo==='punto')put(z,0,[o.x,o.y,o.g*q/Math.sqrt(z.gr)],[o.x+.002,o.y,o.g*q*.9/Math.sqrt(z.gr)],o.c);
@@ -602,6 +631,7 @@ const MANO={
    for(let i=0,n=F*2.6;i<n;i++)gota(z,e.x+rnd(-1,1)*e.r*.6,e.y-e.r*.4,-Math.PI/2+gau()*.08,rnd(.12,.25+.35*F),{dr:.9,cae:1,r:rnd(.004,.006+.005*F),l:rnd(.6,1.6),c:e.c,gota:1,mt:e.m});return false});
   if(act>.08)for(const h of z.ma){z.cp=h.cp;h.p-=dt;if(h.p<0){h.p=rnd(.05,.4);h.o=gau()*11}h.w=(h.w||0)+((h.o||0)-(h.w||0))*Math.min(1,dt*9);const v=(.35+2.6*mid)*Math.min(1,act*2),n=Math.max(1,Math.ceil(v*dt/.03));
    for(let i=0;i<n;i++){const q=dt/n,x=h.x,y=h.y;let w=h.w;if(Math.abs(x)>X*.96||Math.abs(y)>Y*.96){const g=Math.atan2(-y,-x)-h.a;w=8*Math.atan2(Math.sin(g),Math.cos(g))}h.a+=w*q;h.x+=Math.cos(h.a)*v*q;h.y+=Math.sin(h.a)*v*q;const r=Math.min(.014,(.0022+.0028/(.3+v))*h.g*(1+.5*Math.sin(z.ph=(z.ph||0)+.02)));put(z,0,[x,y,h.r||r],[h.x,h.y,r],h.c,1,h.c===TI.pla?1:0);h.r=r}}
+  z.cp=2;trazoVoz(z,dt,0,.024);
   vuela(z,dt);envejece(z,dt*Math.min(1,act*1.5))},
  // Graves: recorte grande. Medios: brochazo de cera y chorretón. Agudos: letras y sellos pequeños.
  collage(z,dt,ev){const[X,Y]=z.ps;
@@ -610,7 +640,7 @@ const MANO={
    if(k==='N'){const c=pick([TI.bla,TI.bla,TI.roj,TI.ocr,TI.tur,TI.neg]),r=rnd(.03,.085),a=pick([0,Math.PI,-Math.PI/2,.4])+gau()*.3;gota(z,x,y,a,rnd(1.6,3.4),{w:gau()*2,dr:2,r,l:rnd(.18,.36),c,k:3,al:.93,mt:.8});
     for(let i=0;i<3;i++)gota(z,x+Math.cos(a)*rnd(.4),y+Math.sin(a)*rnd(.4)-r*.6,-Math.PI/2,rnd(.15,.5),{dr:1.1,r:rnd(.005,.011),l:rnd(.6,1.6),c,gota:1,mt:.8})}
    if(k==='J'){const w=rnd(.045,.1),c=pick([1,4,7,8,10,2]),a=gau()*.7;put(z,2,[x+.006,y-.008,w],[a,c,w],TI.neg);put(z,1,[x,y,w],[a,c,w],pick([[1,1,1],[1,.8,.35],[1,.6,.5]]))}}
-  vuela(z,dt)}};
+  z.cp=0;trazoVoz(z,dt,3,.055);vuela(z,dt)}};
 // Recortes propios: 12 casillas dibujadas una vez
 function atlas(){const S=512,A=document.createElement('canvas');A.width=S*4;A.height=S*3;const g=A.getContext('2d');let seed=7;const R=(a=1,b)=>{seed=(seed*16807)%2147483647;const v=seed/2147483647;return b===undefined?v*a:a+v*(b-a)};
  const cel=(i,bg,f)=>{g.save();g.translate(i%4*S,(i/4|0)*S);g.beginPath();g.rect(0,0,S,S);g.clip();g.fillStyle=bg;g.fillRect(0,0,S,S);f();g.restore()};
@@ -645,13 +675,13 @@ function campos(i,dt,ev){const s=SC[i],z=cam,dur=val(i,'dec',6),n=val(i,'mas',3)
  const cs=li[q%li.length].map(hex),sd=x=>{const v=Math.sin((q*7.3+x*3.1+k.charCodeAt(2)+n*1.7)*12.9898)*43758.5453;return v-Math.floor(v)};
  let h=[0,1,2,3].map(j=>j<n?.35+1.3*sd(j)**1.4:0);const su=h.reduce((x,y)=>x+y);h=h.map(x=>x/su);
  const f=dt?1-Math.exp(-dt*z.v):1;z.co=z.co?z.co.map((c,j)=>c.map((x,m)=>x+(cs[j][m]-x)*f)):cs;z.hs=z.hs?z.hs.map((x,j)=>x+(h[j]-x)*(dt?1-Math.exp(-dt*1.6):1)):h;if(!dt)return;
- const niv=[au.L*g1(0),au.M*g1(1),au.H*g1(2),gen],ban={B:0,N:1,J:2};
+ const niv=[au.L*g1(0),au.M*g1(1),au.H*g1(2),Math.max(au.VZ*g1(3),gen*.55)],ban={B:0,N:1,J:2,Z:3};
  // Una masa solo vuelve a encenderse cuando ya se ha apagado bastante: así siempre se ve el desvanecimiento
  const gol=[0,0,0,0];for(const[b,v]of ev)gol[ban[b]]=Math.max(gol[ban[b]],v);
  for(let j=0;j<4;j++){z.p[j]*=Math.exp(-dt*3/dur);const g=gol[j]||(niv[j]>(j<3?.62:.3)?niv[j]:0);if(g>.05&&z.p[j]<.2)z.p[j]=Math.min(1,.5+.55*g);
   z.a[j]+=(z.p[j]-z.a[j])*(1-Math.exp(-dt*(z.p[j]>z.a[j]?5:8)));z.b[j]+=(z.a[j]-z.b[j])*(1-Math.exp(-dt/(z.a[j]>z.b[j]?.7:.25+dur*.16)))}}let Y=2;
-function pinta(dt){const G={B:0,N:1,J:2},e=dt?evs.splice(0).filter(([k])=>g1(G[k])>0).map(([k,v])=>[k,Math.min(1.4,v*g1(G[k]))]):[];
- for(const i of mix<1&&prev>=0?[prev,cur]:[cur]){if(SC[i].masas)campos(i,dt,e);const m=SC[i].mano;if(!m)continue;const z=lienzo(m);z.i=i;z.gr=val(i,'gro',100)/100;z.ca=val(i,'can',100)/100;z.vida=val(i,'dur',35);z.fue=val(i,'fue',1);{const p=tintas(i);if(p.join()!==z.pal.join()){z.pal=p;for(const h of z.ma)if(!p.some(k=>TI[k]===h.c))h.c=tinta(z,1)}}z.cho=val(i,'cho',1);z.L=au.L*g1(0);if(z.bor>0&&dt){z.bor-=dt;evs.length=0;velo(z,.22);flush(z);if(z.bor<=0)blanco(z);continue}if(dt){MANO[m](z,Math.min(dt,.05),e,au.M*g1(1),au.E*Math.min(1,g1(1)));flush(z)}}}
+function pinta(dt){const G={B:0,N:1,J:2,Z:3},e=dt?evs.splice(0).filter(([k])=>g1(G[k])>0).map(([k,v])=>[k,Math.min(1.4,v*g1(G[k]))]):[];
+ for(const i of mix<1&&prev>=0?[prev,cur]:[cur]){if(SC[i].masas)campos(i,dt,e);const m=SC[i].mano;if(!m)continue;const z=lienzo(m);z.i=i;z.gr=sua(i,'gro',100)/100;z.ca=sua(i,'can',100)/100;z.vida=val(i,'dur',35);z.fue=val(i,'fue',1);{const p=tintas(i);if(p.join()!==z.pal.join()){z.pal=p;for(const h of z.ma)if(!p.some(k=>TI[k]===h.c))h.c=tinta(z,1)}}z.cho=val(i,'cho',1);z.L=au.L*g1(0);if(z.bor>0&&dt){z.bor-=dt;evs.length=0;velo(z,.22);flush(z);if(z.bor<=0)blanco(z);continue}if(dt){MANO[m](z,Math.min(dt,.05),e,au.M*g1(1),au.E*Math.min(1,g1(1)));flush(z)}}}
 let P=[],post,copy,fb=[],W=0,H=0,q=.6,cur=st.s,prev=-1,mix=1,T=20,Cn=0,lt=0,slow=0,fast=0;
 function init(){P=[];fb=[];W=0;post=prog(POST);copy=prog(COPY);vao=gl.createVertexArray();gl.bindVertexArray(vao);initLienzo()}
 let recien=false; // tras cambiar de tamaño no hay fotograma anterior con el que hacer la estela
@@ -659,27 +689,31 @@ function size(){const w=cv.clientWidth,h=cv.clientHeight,k=Math.min(devicePixelR
  W=cv.width=a;H=cv.height=b;recien=true;for(const f of fb){gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)}
  fb=[0,1,2].map(()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f}});gl.viewport(0,0,W,H)}
-const g1=i=>st[['baj','med','agu'][i]]/100;
-function scene(i,a,B){const g=P[i]||=prog(HEAD+`#define GZ float(${SC[i].z??1})\n#define GW float(${SC[i].w??1})\n#define GH float(${SC[i].h??0})\n`+SC[i].g+TAIL),u=g.u;gl.useProgram(g.p);gl.uniform2f(u.R,W,H);
- for(const[k,v]of[['T',T],['B',B],['C',Cn],['L',au.L*g1(0)],['M',au.M*g1(1)],['H',au.H*g1(2)],['N',au.N*g1(1)],['J',au.J*g1(2)],['Q',au.q%997],['E',au.E],['S',st.sym],['A',a],['X',st.hue*Math.PI/180]])if(u[k])gl.uniform1f(u[k],v);
+// Todo control llega a su nuevo valor poco a poco; «Suavidad de los cambios» marca cuánto tarda
+const sv=new Map();function suave(k,d){let o=sv.get(k);if(!o)sv.set(k,o={v:Array.isArray(d)?[...d]:d,t:d});o.t=d;return o.v}
+function asienta(dt){const q=st.sua?1-Math.exp(-dt*3/st.sua):1;for(const o of sv.values())if(Array.isArray(o.t))o.v=o.v.map((v,i)=>v+(o.t[i]-v)*q);else{o.v+=(o.t-o.v)*q;if(Math.abs(o.t-o.v)<.004*Math.max(1,Math.abs(o.t)))o.v=o.t}}
+const sua=(i,k,d)=>suave(SC[i].n+k,val(i,k,d)),gsu=k=>suave('_'+k,st[k]);
+const g1=i=>gsu(['baj','med','agu','voz'][i])/100;
+function scene(i,a,B){const g=P[i]||=prog(HEAD+`#define GZ float(${SC[i].z??1})\n#define GW float(${SC[i].w??1})\n#define GH float(${SC[i].h??0})\n#define GV float(${SC[i].voz??1})\n`+SC[i].g+TAIL),u=g.u;gl.useProgram(g.p);gl.uniform2f(u.R,W,H);
+ for(const[k,v]of[['T',T],['B',B],['C',Cn],['L',au.L*g1(0)],['M',au.M*g1(1)],['H',au.H*g1(2)],['N',au.N*g1(1)],['J',au.J*g1(2)],['Q',au.q%997],['E',au.E],['S',Math.max(1,gsu('sym'))],['VZ',au.VZ*g1(3)],['A',a],['X',gsu('hue')*Math.PI/180]])if(u[k])gl.uniform1f(u[k],v);
  if(u.V)gl.uniform3f(u.V,...sl.map((v,i)=>v*g1(i)));if(u.Y)gl.uniform1f(u.Y,Y);
  if(u.PC){const z=lienzo(SC[i].mano);gl.uniform2f(u.PS,...z.ps);z.b.forEach((c,n)=>['PC','PH'].forEach((k,j)=>{gl.activeTexture(gl.TEXTURE2+n*2+j);gl.bindTexture(gl.TEXTURE_2D,c.tx[j]);const q=u[k+(n||'')];if(q)gl.uniform1i(q,2+n*2+j)}));}
- if(u.G)gl.uniform1f(u.G,gen);if(u.Co){if(!cam.co)campos(i,0,[]);gl.uniform3fv(u.Co,cam.co.flat());gl.uniform4fv(u.Hs,cam.hs);gl.uniform4fv(u.Ea,cam.a);gl.uniform4fv(u.Eb,cam.b)}if(u.Bs)gl.uniform1fv(u.Bs,lienzo('cine').bs||new Float32Array(48));if(u.Fo)gl.uniform3f(u.Fo,...hex(val(i,'fon',SC[i].fdef||FON[0][0])));
- gl.uniform1f(u.Zm,val(i,'zoom',SC[i].zoom??1));if(u.U){const a=[...SC[i].aj||[],...SC[i].gr||[],...SC[i].op||[]].map(c=>val(i,c.k,c.d));while(a.length<12)a.push(0);gl.uniform1fv(u.U,a)}
+ if(u.G)gl.uniform1f(u.G,gen);if(u.Co){if(!cam.co)campos(i,0,[]);gl.uniform3fv(u.Co,cam.co.flat());gl.uniform4fv(u.Hs,cam.hs);gl.uniform4fv(u.Ea,cam.a);gl.uniform4fv(u.Eb,cam.b)}if(u.Bs)gl.uniform1fv(u.Bs,lienzo('cine').bs||new Float32Array(48));if(u.Fo)gl.uniform3f(u.Fo,...suave(SC[i].n+'fon',hex(val(i,'fon',SC[i].fdef||FON[0][0]))));
+ gl.uniform1f(u.Zm,sua(i,'zoom',SC[i].zoom??1));if(u.U){const a=[...SC[i].aj||[],...SC[i].gr||[],...SC[i].op||[]].map(c=>sua(i,c.k,c.d));while(a.length<12)a.push(0);gl.uniform1fv(u.U,a)}
  if(u.F)gl.uniform1fv(u.F,F.map((v,i)=>v*g1(i<5?0:i<11?1:2)));gl.drawArrays(gl.TRIANGLES,0,3)}
 function frame(t){requestAnimationFrame(frame);if(gl.isContextLost())return;const raw=(t-lt)/1000,real=Math.min(.1,raw||.016),dt=paused?0:real;lt=t;
  // Baja o sube la resolución para mantener la fluidez
  if(raw>.024)slow++;else if(raw<.0185)fast++;if(slow+fast>40){const qm=SC[cur].mano?.5:.35;if(slow>20&&q>qm)q=Math.max(qm,q*.82);else if(slow<3&&q<1)q=Math.min(1,q*1.06);slow=fast=0}
- size();T+=dt*st.vel/100*(.22+.7*au.L*g1(0)+.6*au.M*g1(1));Cn+=(au.cnt-Cn)*(1-Math.exp(-dt*11));const B=au.B*g1(0);Y+=dt*st.vel/100;['L','M','H'].forEach((k,i)=>sl[i]+=(au[k]-sl[i])*(1-Math.exp(-dt*(au[k]>sl[i]?2.2:.9))));{const v=Math.min(1,(au.L*g1(0)+au.M*g1(1)+au.H*g1(2))/2);gen+=(v-gen)*(1-Math.exp(-dt*(v>gen?3.5:1.4)))}pinta(dt);
+ size();asienta(real);T+=dt*gsu('vel')/100*(.22+.7*au.L*g1(0)+.6*au.M*g1(1));Cn+=(au.cnt-Cn)*(1-Math.exp(-dt*11));const B=au.B*g1(0);Y+=dt*gsu('vel')/100;['L','M','H'].forEach((k,i)=>sl[i]+=(au[k]-sl[i])*(1-Math.exp(-dt*(au[k]>sl[i]?2.2:.9))));{const v=Math.min(1,(au.L*g1(0)+au.M*g1(1)+au.H*g1(2))/2);gen+=(v-gen)*(1-Math.exp(-dt*(v>gen?3.5:1.4)))}pinta(dt);
  
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb[2].f);gl.disable(gl.BLEND);
  if(mix<1&&prev>=0){mix=Math.min(1,mix+real/1.6);scene(prev,1,B);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);scene(cur,mix*mix*(3-2*mix),B);gl.disable(gl.BLEND)}else scene(cur,1,B);
- const[o,n,s]=fb,k=st.tra&&!paused&&!recien?Math.pow(st.tra/100*.97,dt*60):0;
+ const[o,n,s]=fb,k=gsu('tra')>.5&&!paused&&!recien?Math.pow(gsu('tra')/100*.97,dt*60):0;
  gl.bindFramebuffer(gl.FRAMEBUFFER,n.f);gl.useProgram(post.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,o.t);
  gl.uniform1i(post.u.a,0);gl.uniform1i(post.u.b,1);gl.uniform2f(post.u.R,W,H);gl.uniform1f(post.u.K,k);gl.uniform1f(post.u.Z,1-dt*(.35+1.1*B));gl.uniform1f(post.u.G,dt*.25*Math.sin(T*.11));gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(copy.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,n.t);gl.uniform1i(copy.u.a,0);gl.uniform2f(copy.u.R,W,H);gl.uniform1f(copy.u.W,st.flip?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
  fb=[n,o,s];recien=false;
- if(!document.body.classList.contains('off')){for(let i=0;i<3;i++){const b=BD[i];$('m-'+i).style.transform=`scaleX(${Math.min(1,au[b.k])})`;$('k-'+i).style.opacity=.2+.8*au[b.g]}
+ if(!document.body.classList.contains('off')){for(let i=0;i<3;i++){const b=BD[i];$('m-'+i).style.transform=`scaleX(${Math.min(1,au[b.k])})`;$('k-'+i).style.opacity=.2+.8*au[b.g]}$('m-3').style.transform=`scaleX(${Math.min(1,au.VZ)})`;$('k-3').style.opacity=.2+.8*(au.VZ>.25);
  const x=paused?'En pausa':mode==='demo'?'Simulado':au.hold?Math.round(au.hold)+' BPM':au.E<.1?'Silencio':au.conf<.3?'Oyendo':Math.round(au.bpm)+' BPM';if($('bt').textContent!==x)$('bt').textContent=x}}
 
 /* ---------- Mandos ---------- */
@@ -688,7 +722,7 @@ function next(d,same){const a=SC.map((_,i)=>i).filter(i=>!same||SC[i].d===SC[cur
 $('dec').innerHTML=DEC.map((d,i)=>`<button id="d-${i}" style='font-family:${d[1]},sans-serif'>${d[0]}</button>`).join('');
 $('sty').innerHTML=SC.map((s,i)=>`<button id="s-${i}">${s.n}</button>`).join('');
 DEC.forEach((_,i)=>$('d-'+i).onclick=()=>{if(SC[cur].d!==i)show(SC.findIndex(s=>s.d===i))});SC.forEach((_,i)=>$('s-'+i).onclick=()=>show(i));
-const RG={baj:v=>v+' %',med:v=>v+' %',agu:v=>v+' %',vel:v=>v+' %',tra:v=>v+' %',hue:v=>v+'°',sym:v=>v<2?'No':v+' espejos'};
+const RG={baj:v=>v+' %',med:v=>v+' %',agu:v=>v+' %',voz:v=>v+' %',vel:v=>v+' %',tra:v=>v+' %',hue:v=>v+'°',sym:v=>v<2?'No':v+' espejos',sua:v=>+v?v+' s':'Al momento'};
 for(const k in RG)$(k).oninput=e=>{st[k]=+e.target.value;save();ui()};
 let pcur=-1;
 // Mandos propios del estilo elegido; solo se rehacen al cambiar de estilo
@@ -702,7 +736,7 @@ function guarda(nom){const s=SC[cur],v={zoom:val(cur,'zoom',s.zoom??1)};for(cons
 function combos(){const s=SC[cur],b=$('cb'),li=todas(),u=li.filter(usada).pop();$('b-c').hidden=!li.length;$('b-c').textContent=u?u.n:'Combinación';if(!b)return;b.replaceChildren(...li.map(c=>{const g=document.createElement('span');g.className='com';const x=document.createElement('button');x.textContent=c.n;x.setAttribute('aria-pressed',c===u);x.onclick=()=>aplica(c);g.append(x);
   if(!s.com?.includes(c)){const q=document.createElement('button');q.textContent='×';q.setAttribute('aria-label','Borrar '+c.n);let seguro=0;q.onclick=()=>{if(!seguro){seguro=1;q.textContent='¿Borrar?';setTimeout(()=>{seguro=0;q.textContent='×'},2500);return}st.c={...st.c,[s.n]:st.c[s.n].filter(k=>k!==c)};save();propios()};g.append(q)}return g}))}
 function propios(){const s=SC[cur];if(pcur!==cur){pcur=cur;$('pt').textContent='Ajustes de '+s.n;
-  $('pc').innerHTML=(s.aj?`<h3>Combinaciones</h3><div class="row" id="cb"></div><button id="c-g">Guardar la combinación actual</button><form class="row" id="c-f" hidden><input type="text" id="c-n" maxlength="24" placeholder="Nombre" aria-label="Nombre de la combinación" autocomplete="off"><button id="c-s">Guardar</button><button type="button" id="c-x">Cancelar</button></form>`:'')+(s.aj||[]).map(c=>`<label for="x-${c.k}">${c.n}<output></output><input type="range" id="x-${c.k}" min="${c.min??0}" max="${c.max??100}">${c.a?`<small>${c.a}</small><small>${c.b}</small>`:''}</label>`).join('')+(s.tintas?`<h3>${s.luz?'Colores de la luz':'Colores de la pintura'} <span id="x-n"></span></h3><div class="row mu">${tl(s).map(t=>`<button id="t-${t[0]}" aria-label="${t[1]}" title="${t[1]}" style="--k:${css(TI[t[0]])}"></button>`).join('')}</div><h3>Color del fondo</h3><div class="row mu">${FON.map((f,i)=>`<button id="f-${i}" aria-label="${f[1]}" title="${f[1]}" style="--k:${f[0]}"></button>`).join('')}<label class="otro" for="x-fon">Otro<input type="color" id="x-fon"></label></div>`:'')+(s.masas?`<h3>Colores</h3><div class="row">${['Fondo','Graves','Medios','Agudos','Todo'].map((n,i)=>`<label class="otro" for="m-c${i}" id="m-l${i}">${n}<input type="color" id="m-c${i}"></label>`).join('')}</div>`:'')+`<h3>Con los graves</h3><div class="row">${[{k:'zoom',n:'Acercamiento'},...s.gr||[]].map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`+(s.op?`<h3>Opciones</h3><div class="row">${s.op.map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`:'')+(s.aj?`<button id="x-0">Restablecer ${s.n}</button>`:'');
+  $('pc').innerHTML=(s.aj?`<h3>Combinaciones</h3><div class="row" id="cb"></div><button id="c-g">Guardar la combinación actual</button><form class="row" id="c-f" hidden><input type="text" id="c-n" maxlength="24" placeholder="Nombre" aria-label="Nombre de la combinación" autocomplete="off"><button id="c-s">Guardar</button><button type="button" id="c-x">Cancelar</button></form>`:'')+(s.aj||[]).map(c=>`<label for="x-${c.k}">${c.n}<output></output><input type="range" id="x-${c.k}" min="${c.min??0}" max="${c.max??100}">${c.a?`<small>${c.a}</small><small>${c.b}</small>`:''}</label>`).join('')+(s.tintas?`<h3>${s.luz?'Colores de la luz':'Colores de la pintura'} <span id="x-n"></span></h3><div class="row mu">${tl(s).map(t=>`<button id="t-${t[0]}" aria-label="${t[1]}" title="${t[1]}" style="--k:${css(TI[t[0]])}"></button>`).join('')}</div><h3>Color del fondo</h3><div class="row mu">${FON.map((f,i)=>`<button id="f-${i}" aria-label="${f[1]}" title="${f[1]}" style="--k:${f[0]}"></button>`).join('')}<label class="otro" for="x-fon">Otro<input type="color" id="x-fon"></label></div>`:'')+(s.masas?`<h3>Colores</h3><div class="row">${['Fondo','Graves','Medios','Agudos','Voz'].map((n,i)=>`<label class="otro" for="m-c${i}" id="m-l${i}">${n}<input type="color" id="m-c${i}"></label>`).join('')}</div>`:'')+`<h3>Con los graves</h3><div class="row">${[{k:'zoom',n:'Acercamiento'},...s.gr||[]].map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`+(s.op?`<h3>Opciones</h3><div class="row">${s.op.map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`:'')+(s.aj?`<button id="x-0">Restablecer ${s.n}</button>`:'');
   const pon=(k,v)=>{st.x={...st.x,[s.n]:{...st.x?.[s.n],[k]:v}};save();propios()};
   if(s.aj){const ver=v=>{$('c-f').hidden=!v;$('c-g').hidden=v;if(v){$('c-n').value='';$('c-n').focus()}};$('c-g').onclick=()=>ver(true);$('c-x').onclick=()=>ver(false);$('c-f').onsubmit=e=>{e.preventDefault();const n=$('c-n').value.trim();if(!n)return $('c-n').focus();if((s.com||[]).some(c=>c.n.toLowerCase()===n.toLowerCase())){$('c-n').value='';$('c-n').placeholder='Ese nombre ya existe';return}guarda(n);ver(false)}}
   for(const c of s.aj||[])$('x-'+c.k).oninput=e=>pon(c.k,+e.target.value);

@@ -4,7 +4,7 @@ Proyecciones psicodélicas que reaccionan a la música por el micrófono del mó
 
 - **App:** https://jotajj.github.io/LucesLiquidas/
 - 19 estilos por época, de los años 50 a hoy.
-- Bajos, medios y agudos mueven cosas distintas y se regulan por separado.
+- Bajos, medios, agudos y voz mueven cosas distintas y se regulan por separado.
 - En ordenador, con Chrome o Edge, también puede seguir el audio de una pestaña o del equipo, sin micro.
 - El sonido se analiza en el propio aparato: no se graba ni se envía.
 
@@ -32,6 +32,8 @@ Luego abre http://localhost:8000
 En `index.html`, la lista `SC` tiene un elemento por estilo: `d` es la época (0 = 50s … 5 = Hoy), `n` el nombre y `g` el código GLSL con `vec3 scene(vec2 p)`.
 
 Valores que llegan de la música: `L`, `M`, `H` (nivel de bajos, medios y agudos), `B`, `N`, `J` (golpe de cada banda), `C` (cuenta de golpes graves), `F[16]` (espectro) y `T` (tiempo).
+
+`VZ` es la fuerza de la voz (detección aproximada de una melodía afinada en la zona del canto) y `voz` en cada estilo regula su efecto general de color y luz. Los ajustes llegan al dibujo suavizados con `sua()`; `val()` da el valor exacto.
 
 También `V` (niveles lentos de las tres bandas) e `Y` (segundos). Opciones por estilo: `m` (música a la que acompaña), `z` (zoom con los graves), `w` (ondulación con los medios), `h` (giro de color) y `mano`.
 

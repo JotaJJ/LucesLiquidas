@@ -16,6 +16,8 @@ Proyecciones psicodélicas que reaccionan a la música por el micrófono del mó
 
 En ordenador, **Ventana para el proyector** muestra solo la imagen. Teclas: 1-4 disparan los canales, espacio congela, B negro, N siguiente escena, L limpiar, F pantalla completa.
 
+**Mando a distancia:** el ordenador muestra un código QR y el móvil que lo lee se convierte en el panel. Usa [PeerJS](https://peerjs.com) (carpeta `lib/`): su servicio público solo presenta a los dos aparatos; después los ajustes van cifrados y directos entre ellos. No se envía sonido ni imagen.
+
 ## Probar en el ordenador
 
 El micrófono solo funciona en `https` o en `localhost`:

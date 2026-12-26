@@ -49,6 +49,8 @@ h1{font:400 clamp(24px,7vw,32px)/1.05 Shrikhand,Georgia,serif;margin:0;flex:1 1 
 .via{position:relative;height:170px;border-radius:12px;background:var(--up);overflow:hidden}.via i{position:absolute;inset:auto 0 0 0;height:100%;background:var(--c);opacity:.35;transform:scaleY(0);transform-origin:0 100%}.via input{position:absolute;inset:0;width:100%;height:100%;margin:0;writing-mode:vertical-lr;direction:rtl;accent-color:var(--c);background:none}
 .can output{font-size:14px;justify-self:center}.sm{display:grid;grid-template-columns:1fr 1fr;gap:4px}.sm button{min-height:40px;font-weight:700}
 .fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 0;border-top:1px solid #6b2c4c}.fila .nom{text-align:left;font-weight:700}.fila small{display:block;font-weight:500;color:inherit;opacity:.75}.fila .tie{display:flex;align-items:center;gap:2px}.fila .tie button{min-width:44px;padding:4px}.fila .tie span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}.fila .mov{grid-column:1/-1;display:flex;gap:6px}.fila .mov button{min-height:40px;padding:4px 12px}
+#qr{background:var(--up);border-radius:16px;padding:14px;display:grid;gap:10px;justify-items:center}#qr[hidden]{display:none}#qr-c{width:min(100%,260px);height:auto;border-radius:10px;image-rendering:pixelated}#qr p{margin:0;text-align:center}#qr button{background:var(--bg)}
+.mando #c,.mando #bar,.mando .main,.mando #d2,.mando #d3,.mando #msg2,.mando #qr{display:none}.mando #p{position:fixed;inset:0;left:0;width:100%;max-width:none;height:100%;max-height:none!important;border-radius:0;transform:none;visibility:visible;align-content:start}.mando:not(.listo) #tabs,.mando:not(.listo) .hoja{opacity:.4;pointer-events:none}
 #s-go{background:var(--hot);color:var(--on);font-weight:700;min-height:56px}#s-go[aria-pressed=true]{background:var(--ink)}textarea{width:100%;background:var(--bg);color:var(--ink);border:2px solid var(--soft);border-radius:12px;padding:10px;font:14px/1.4 monospace}#s-f input{flex:1 1 140px;min-height:44px;border:2px solid var(--soft);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
 #c{object-fit:contain;background:#000}
 #eq{display:grid;gap:10px}#eq label{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 10px}
@@ -71,7 +73,8 @@ details p{margin:0}
 <div id="bar"><button id="b-l">Limpiar lienzo</button><button id="b-c"></button><button id="b-s">Siguiente</button><button id="b-m">Mandos</button></div>
 <main id="p">
  <div class="row"><h1>Luces líquidas</h1><div id="bpm"><span id="bt">–</span></div></div>
- <div class="row main"><button id="mic">Escuchar</button><button id="sis" hidden>Audio del equipo</button><button id="pau" aria-pressed="false">Pausar</button><button id="go">Proyectar</button><button id="vent" hidden>Ventana para el proyector</button></div>
+ <div class="row main"><button id="mic">Escuchar</button><button id="sis" hidden>Audio del equipo</button><button id="pau" aria-pressed="false">Pausar</button><button id="go">Proyectar</button><button id="vent" hidden>Ventana para el proyector</button><button id="movil" hidden>Usar el móvil como mando</button></div>
+ <div id="qr" hidden><canvas id="qr-c" hidden aria-label="Código QR para el móvil"></canvas><p id="qr-m" role="status"></p><div class="row"><button id="qr-o">Esconder</button><button id="qr-n">Código nuevo</button><button id="qr-f">Desconectar</button></div></div>
  <p id="msg" role="status">Demostración con un ritmo simulado. Pulsa Escuchar para usar el micro.</p>
  <div id="tabs" class="row"><button id="tb-p">Preparar</button><button id="tb-d">Directo</button><button id="tb-s">Sesión</button></div>
  <div id="t-d" class="hoja" hidden>
@@ -132,7 +135,9 @@ details p{margin:0}
 </main>
 <script>
 {
-const VER='2.0',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
+const MANDO=(location.hash.match(/^#mando=([a-z0-9]{16,40})$/)||[])[1]||''; // el móvil que ha leído el código: solo mandos, sin imagen
+if(MANDO)document.body.classList.add('mando');
+const VER='2.1',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
 /* ---------- Escenas (GLSL) ---------- */
 const HEAD=`#version 300 es
 precision highp float;out vec4 O;
@@ -392,7 +397,7 @@ const DEF={v:3,s:8,baj:100,med:100,agu:100,voz:100,vel:100,tra:35,hue:0,sym:0,su
 let st={...DEF};try{const o=JSON.parse(localStorage.getItem('luces')||'null');if(o){if(!o.v)o.s+=4;else if(o.v===2&&o.s>3)o.s+=2;if(!o.n&&(o.v===3&&o.s>1||o.v<3&&o.s>1||!o.v&&o.s>1))o.s+=2;st={...DEF,...o,v:3};const x=SC.findIndex(e=>e.n===o.n);if(x>=0)st.s=x}}catch{}
 if(!SC[st.s])st.s=8;
 const val=(i,k,d)=>st.x?.[SC[i].n]?.[k]??d;
-const save=()=>{st.n=SC[st.s].n;try{localStorage.setItem('luces',JSON.stringify(st))}catch{}};
+const save=o=>{st.n=SC[st.s].n;if(MANDO)return enviaSt();try{localStorage.setItem('luces',JSON.stringify(st))}catch{}difunde(o)};
 const say=t=>$('msg').textContent=t;
 
 /* ---------- Oído: niveles, golpes y tempo ---------- */
@@ -420,7 +425,7 @@ function hit(k,s,mano){const u=st['u'+'BNJZ'.indexOf(k)]/100;if(!mano&&u&&(s-.5)
 function perfila(dt){[['L','B'],['M','N'],['H','J'],['VZ']].forEach((p,i)=>{const u=st['u'+i]/100,c=st['c'+i];p.forEach((k,n)=>{const v=n?ra[k]:Math.max(0,(ra[k]-u)/(1.0001-u));au[k]=!c||v>=au[k]?v:au[k]+(v-au[k])*(1-Math.exp(-dt*2/c))})});
  for(let i=0;i<16;i++){const n=i<5?0:i<11?1:2,k='LMH'[n];F[i]=Fr[i]*(st['u'+n]||st['c'+n]?Math.min(1.5,(au[k]+.001)/(ra[k]+.001)):1)}}
 // Disparo a mano desde el directo
-function dale(i,on){pres[i]=on?1:0;if(!on)return;const k='BNJZ'[i];if(i===0)beat(performance.now());if(i===2)au.q++;if(i===3)au.VF=rnd(.25,.8);hit(k,1,true)}
+function dale(i,on){if(rem('dale',i,on))return;pres[i]=on?1:0;if(!on)return;const k='BNJZ'[i];if(i===0)beat(performance.now());if(i===2)au.q++;if(i===3)au.VF=rnd(.25,.8);hit(k,1,true)}
 function hear(){const now=performance.now();const dt=Math.min(.25,(now-last)/1000);last=now;if(!dt||paused)return;
  for(let i=0;i<4;i++)if(pres[i])ra[['L','M','H','VZ'][i]]=1;
  for(const b of BD)ra[b.g]*=Math.exp(-dt*(b.g==='J'?11:6.5));
@@ -447,7 +452,7 @@ function hear(){const now=performance.now();const dt=Math.min(.25,(now-last)/100
  // Ritmo marcado a mano: los golpes graves los pone el reloj
  if(mode!=='demo')while(au.ph>=1){au.ph-=1;if(au.hold){au.cnt++;hit('B',Math.max(ra.B,.9*Math.min(1,au.E*2)));}}
  perfila(dt)}
-setInterval(hear,16);
+if(!MANDO)setInterval(hear,16);
 // Voz: busca una melodía afinada en la zona del canto. Mira lo periódica que es la onda, su fuerza y, en estéreo, si está en el centro.
 const vr=rng();let an3,aM,aS,aR,tv,bM,bS,bR,vt=0,puls=0;
 function canto(now,dt){if(!an3)return;an3.getFloatTimeDomainData(tv);const D=Math.max(1,Math.round(ctx.sampleRate/8000)),fs=ctx.sampleRate/D,n=tv.length/D|0,x=canto.x&&canto.x.length===n?canto.x:(canto.x=new Float32Array(n));let e=0;for(let i=0;i<n;i++){x[i]=tv[i*D];e+=x[i]*x[i]}
@@ -494,8 +499,8 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 $('demo').onclick=()=>{stop();say(DEMO)};
 let taps=[];$('tap').onclick=()=>{const n=performance.now();if(n-taps.at(-1)>2000)taps=[];taps.push(n);taps=taps.slice(-8);
  if(taps.length<4){$('tap').textContent='Sigue: '+(4-taps.length)+' más';return}
- au.hold=Math.max(50,Math.min(200,60000*(taps.length-1)/(n-taps[0])));au.ph=0;au.cnt++;au.fix=0;$('tap').textContent='Ritmo fijado: '+Math.round(au.hold);$('free').hidden=false};
-$('free').onclick=()=>{au.hold=0;taps=[];$('free').hidden=true;$('tap').textContent='Marcar el ritmo a mano'};
+ au.hold=Math.max(50,Math.min(200,60000*(taps.length-1)/(n-taps[0])));au.ph=0;au.cnt++;au.fix=0;$('tap').textContent='Ritmo fijado: '+Math.round(au.hold);$('free').hidden=false;rem('ritmo',au.hold)};
+$('free').onclick=()=>{rem('ritmo',0);au.hold=0;taps=[];$('free').hidden=true;$('tap').textContent='Marcar el ritmo a mano'};
 
 /* ---------- Dibujo ---------- */
 const cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -765,8 +770,10 @@ function frame(t){requestAnimationFrame(frame);if(gl.isContextLost())return;cons
  gl.uniform1i(post.u.a,0);gl.uniform1i(post.u.b,1);gl.uniform2f(post.u.R,W,H);gl.uniform1f(post.u.K,k);gl.uniform1f(post.u.Z,1-dt*(.35+1.1*B));gl.uniform1f(post.u.G,dt*.25*Math.sin(T*.11));gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(copy.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,n.t);gl.uniform1i(copy.u.a,0);gl.uniform2f(copy.u.R,W,H);negro+=((osc?1:0)-negro)*(1-Math.exp(-real*6));if(Math.abs((osc?1:0)-negro)<.01)negro=osc?1:0;gl.uniform1f(copy.u.W,st.flip?1:0);gl.uniform1f(copy.u.D,1-negro);gl.drawArrays(gl.TRIANGLES,0,3);
  fb=[n,o,s];recien=false;
- if(!document.body.classList.contains('off')){for(let i=0;i<3;i++){const b=BD[i];$('m-'+i).style.transform=`scaleX(${Math.min(1,au[b.k])})`;$('k-'+i).style.opacity=.2+.8*au[b.g]}if(!$('t-d').hidden)for(let i=0;i<4;i++)$('w-'+i).style.transform=`scaleY(${Math.min(1,au[['L','M','H','VZ'][i]]*g1(i))})`;$('m-3').style.transform=`scaleX(${Math.min(1,au.VZ)})`;$('k-3').style.opacity=.2+.8*(au.VZ>.25);
- const x=paused?'En pausa':quieto?'Congelado':mode==='demo'?'Simulado':au.hold?Math.round(au.hold)+' BPM':au.E<.1?'Silencio':au.conf<.3?'Oyendo':Math.round(au.bpm)+' BPM';if($('bt').textContent!==x)$('bt').textContent=x}}
+ if(!document.body.classList.contains('off'))mide([0,1,2,3].map(g1),estado())}
+const estado=()=>paused?'En pausa':quieto?'Congelado':mode==='demo'?'Simulado':au.hold?Math.round(au.hold)+' BPM':au.E<.1?'Silencio':au.conf<.3?'Oyendo':Math.round(au.bpm)+' BPM';
+function mide(g,x){for(let i=0;i<3;i++){const b=BD[i];$('m-'+i).style.transform=`scaleX(${Math.min(1,au[b.k])})`;$('k-'+i).style.opacity=.2+.8*au[b.g]}if(!$('t-d').hidden)for(let i=0;i<4;i++)$('w-'+i).style.transform=`scaleY(${Math.min(1,au[['L','M','H','VZ'][i]]*g[i])})`;$('m-3').style.transform=`scaleX(${Math.min(1,au.VZ)})`;$('k-3').style.opacity=.2+.8*(au.VZ>.25);if($('bt').textContent!==x)$('bt').textContent=x}
+
 
 /* ---------- Mandos ---------- */
 function show(i,s=1.6){mixD=s;if(i===cur)return;prev=cur;cur=st.s=i;mix=0;save();ui()}
@@ -806,7 +813,7 @@ function ui(){propios();$('b-l').hidden=!SC[cur].mano||['cine','osc'].includes(S
  for(const k in RG){$(k).value=st[k];$(k).parentNode.querySelector('output').textContent=RG[k](st[k])}directo();$('flip').setAttribute('aria-pressed',st.flip)}
 $('flip').onclick=()=>{st.flip=!st.flip;save();ui()};
 // Deja el lienzo en blanco; la música vuelve a llenarlo
-function limpia(){const m=SC[cur].mano;if(!m||!gl)return;const z=lienzo(m);z.pt=[];z.ma=[];z.esp=[];z.hum=[];if(z.ob)z.ob=[];z.ve=0;evs.length=0;if(paused)blanco(z);else z.bor=.35;try{navigator.vibrate?.(25)}catch{}}
+function limpia(){if(rem('limpia'))return;const m=SC[cur].mano;if(!m||!gl)return;const z=lienzo(m);z.pt=[];z.ma=[];z.esp=[];z.hum=[];if(z.ob)z.ob=[];z.ve=0;evs.length=0;if(paused)blanco(z);else z.bor=.35;try{navigator.vibrate?.(25)}catch{}}
 $('lim').onclick=limpia;
 $('reset').onclick=()=>{st={...DEF,s:st.s,x:st.x,c:st.c,esc:st.esc,aza:st.aza,fun:st.fun};save();ui()};
 // ---------- Directo
@@ -817,7 +824,7 @@ for(const e of document.querySelectorAll('[data-k]'))e.oninput=()=>{st[e.dataset
 for(let i=0;i<4;i++){const b=$('p-'+i),f=()=>dale(i,false);b.onpointerdown=e=>{b.setPointerCapture?.(e.pointerId);dale(i,true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=f;b.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();e.stopPropagation();dale(i,true);setTimeout(f,120)}};
  const alt=k=>()=>{st[k]=st[k].map((v,j)=>j===i?+!v:v);save();ui()};$('so-'+i).onclick=alt('so');$('mu-'+i).onclick=alt('mu')}
 $('p-t').onclick=()=>{Object.assign(st,{mae:100,baj:100,med:100,agu:100,voz:100,mu:[0,0,0,0],so:[0,0,0,0]});save();ui()};
-const congela=()=>{quieto=!quieto;directo()},oscuro=()=>{osc=!osc;directo()};$('v-c').onclick=congela;$('v-n').onclick=oscuro;$('v-l').onclick=limpia;$('v-s').onclick=$('b-s').onclick=()=>{otra();if(document.body.classList.contains('off'))barra(true)};
+const congela=()=>{if(rem('congela'))return;quieto=!quieto;directo();difunde()},oscuro=()=>{if(rem('oscuro'))return;osc=!osc;directo();difunde()};$('v-c').onclick=congela;$('v-n').onclick=oscuro;$('v-l').onclick=limpia;$('v-s').onclick=$('b-s').onclick=()=>{otra();if(document.body.classList.contains('off'))barra(true)};
 let vcur=-1;
 function directo(){for(const e of document.querySelectorAll('[data-k]')){e.value=st[e.dataset.k];$('z-'+e.dataset.k).textContent=RG[e.dataset.k](st[e.dataset.k])}
  for(let i=0;i<4;i++){$('so-'+i).setAttribute('aria-pressed',!!st.so[i]);$('mu-'+i).setAttribute('aria-pressed',!!st.mu[i])}
@@ -834,13 +841,13 @@ if(!Array.isArray(st.esc))st.esc=DE.map(([n,s,c])=>({n,s,x:c?{...SC.find(e=>e.n=
 let escA='',ses={on:0,t:0,espera:0,cnt:0};
 function foto(n){const s=SC[cur],x={zoom:val(cur,'zoom',s.zoom??1)};for(const c of[...s.aj||[],...s.gr||[],...s.op||[]])x[c.k]=val(cur,c.k,c.d);if(s.tintas){x.col=tintas(cur);x.fon=val(cur,'fon',s.fdef||FON[0][0])}if(s.masas)x.cs=val(cur,'cs',s.com[0].v.cs);
  const de=l=>Object.fromEntries(l.map(k=>[k,st[k]]));return{n,s:s.n,x,g:de(GEN),m:de(MUS),d:120}}
-function lanza(e){const i=SC.findIndex(s=>s.n===e.s);if(i<0)return;st.x={...st.x,[e.s]:{...e.x}};for(const k of[...GEN,...MUS])st[k]=e.g?.[k]??e.m?.[k]??DEF[k];escA=e.n;ses.t=0;ses.espera=0;if(i===cur){mixD=st.fun;save();ui()}else show(i,st.fun)}
-function otra(){const l=st.esc;if(!l.length)return next(1);const i=l.findIndex(e=>e.n===escA);let k=(i+1)%l.length;if(st.aza&&l.length>2)do k=Math.random()*l.length|0;while(k===i);lanza(l[k])}
+function lanza(e){if(rem('lanza',e.n))return;const i=SC.findIndex(s=>s.n===e.s);if(i<0)return;st.x={...st.x,[e.s]:{...e.x}};for(const k of[...GEN,...MUS])st[k]=e.g?.[k]??e.m?.[k]??DEF[k];escA=e.n;ses.t=0;ses.espera=0;if(i===cur){mixD=st.fun;save();ui()}else show(i,st.fun)}
+function otra(){if(rem('otra'))return;const l=st.esc;if(!l.length)return next(1);const i=l.findIndex(e=>e.n===escA);let k=(i+1)%l.length;if(st.aza&&l.length>2)do k=Math.random()*l.length|0;while(k===i);lanza(l[k])}
 // Cuando se cumple el tiempo de una escena, el cambio espera al siguiente golpe grave
 function sesion(dt){if(!ses.on||quieto||paused||!vivo)return;const e=st.esc.find(x=>x.n===escA);ses.t+=dt;if(ses.t>=(e?.d||120)){if(!ses.espera){ses.espera=ses.t;ses.cnt=au.cnt}if(au.cnt!==ses.cnt||ses.t-ses.espera>5)otra()}
  const q=Math.max(0,Math.ceil((e?.d||120)-ses.t));if(q!==ses.q&&!$('t-s').hidden){ses.q=q;$('s-m').textContent=`${escA||'Imagen actual'}: ${q?'quedan '+min(q):'cambia con el próximo golpe'}.`}}
 const min=s=>s<60?s+' s':(s/60|0)+':'+String(s%60).padStart(2,'0');
-$('s-go').onclick=()=>{ses.on=!ses.on;if(ses.on){if(!st.esc.some(e=>e.n===escA)&&st.esc.length)lanza(st.esc[0]);ses.t=0;ses.espera=0}else $('s-m').textContent='';escenas()};
+const alterna=()=>{if(rem('sesion'))return;ses.on=!ses.on;if(ses.on){if(!st.esc.some(e=>e.n===escA)&&st.esc.length)lanza(st.esc[0]);ses.t=0;ses.espera=0}else $('s-m').textContent='';escenas();difunde()};$('s-go').onclick=alterna;
 let escK='';
 function escenas(){$('s-go').setAttribute('aria-pressed',!!ses.on);$('s-go').textContent=ses.on?'Parar la sesión':'Empezar la sesión';$('aza').setAttribute('aria-pressed',st.aza);const a=st.esc.find(e=>e.n===escA);$('s-u').hidden=!a;if(a)$('s-u').textContent='Actualizar «'+a.n+'» con lo que se ve';
  const k=JSON.stringify([st.esc.map(e=>[e.n,e.s,e.d]),escA]);if(k===escK)return;escK=k;const B=(t,f,c,l)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(c)b.className=c;if(l)b.setAttribute('aria-label',l);return b};
@@ -855,9 +862,47 @@ $('s-u').onclick=()=>{st.esc=st.esc.map(e=>e.n===escA?{...foto(e.n),d:e.d}:e);sa
 // Copia entre aparatos. Lo que se pega se revisa: solo pasan números, colores y nombres cortos
 $('s-c').onclick=async()=>{const t=JSON.stringify({luces:1,esc:st.esc,c:st.c||{}});$('s-j').value=t;try{await navigator.clipboard.writeText(t);$('s-r').textContent='Copiado.'}catch{$('s-j').select();$('s-r').textContent='Selecciona el texto y cópialo.'}};
 const sano=o=>{const r={};for(const[k,v]of Object.entries(o||{}).slice(0,40))if(/^[a-z]\w{0,5}$/.test(k)&&(typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e4||typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)))r[k]=v;else if(k==='col'&&Array.isArray(v)&&v.length&&v.every(c=>TI[c]))r.col=v.slice(0,12);else if(k==='cs'&&Array.isArray(v)&&v.length===5&&v.every(c=>/^#[0-9a-f]{6}$/i.test(c)))r.cs=v;return r};
-$('s-p').onclick=()=>{try{const o=JSON.parse($('s-j').value);if(o.luces!==1)throw 0;let n=0;const nom=x=>String(x).slice(0,24).trim();for(const e of o.esc||[]){if(!SC.some(s=>s.n===e.s)||!nom(e.n)||st.esc.some(x=>x.n===nom(e.n)))continue;st.esc=[...st.esc,{n:nom(e.n),s:e.s,x:sano(e.x),g:sano(e.g),m:sano(e.m),d:Math.max(15,Math.min(1800,+e.d||120))}];n++}
-  for(const[k,l]of Object.entries(o.c||{}))if(SC.some(s=>s.n===k)&&Array.isArray(l))for(const c of l){const t=st.c?.[k]||[];if(!nom(c.n)||t.some(x=>x.n===nom(c.n)))continue;st.c={...st.c,[k]:[...t,{n:nom(c.n),v:sano(c.v)}]};n++}
+const nom=x=>String(x??'').slice(0,24).trim(),vEsc=e=>e&&SC.some(s=>s.n===e.s)&&nom(e.n)?{n:nom(e.n),s:e.s,x:sano(e.x),g:sano(e.g),m:sano(e.m),d:Math.max(15,Math.min(1800,+e.d||120))}:null,vCom=c=>c&&nom(c.n)?{n:nom(c.n),v:sano(c.v)}:null;
+$('s-p').onclick=()=>{try{const o=JSON.parse($('s-j').value);if(o.luces!==1)throw 0;let n=0;for(const q of o.esc||[]){const e=vEsc(q);if(!e||st.esc.some(x=>x.n===e.n))continue;st.esc=[...st.esc,e];n++}
+  for(const[k,l]of Object.entries(o.c||{}))if(SC.some(s=>s.n===k)&&Array.isArray(l))for(const q of l){const c=vCom(q),t=st.c?.[k]||[];if(!c||t.some(x=>x.n===c.n))continue;st.c={...st.c,[k]:[...t,c]};n++}
   save();ui();$('s-r').textContent=n?`Añadidas: ${n}.`:'No había nada nuevo que añadir.'}catch{$('s-r').textContent='Ese texto no es de Luces líquidas o está incompleto.'}};
+// ---------- Mando a distancia
+// El ordenador muestra un código con una clave al azar; el móvil que lo lee abre esta misma página en modo mando.
+// PeerJS solo los presenta: después los datos van cifrados y directos de un aparato a otro.
+var conex=new Set(),par=null,linea=null,claveM='',tDif=0,tEnv=0,ultimo={},vistoN=0,reint=0;
+const carga=f=>new Promise((s,n)=>{const e=document.createElement('script');e.src='lib/'+f;e.onload=s;e.onerror=n;document.head.append(e)});
+function rem(a,...v){if(!MANDO)return false;manda({t:'a',a,v});return true}
+function manda(m){if(linea?.open)linea.send(m)}
+const ahora=()=>({quieto,osc,ses:ses.on,esc:escA,man:au.hold});
+function difunde(menos){if(MANDO||!conex.size)return;clearTimeout(tDif);const o=difunde.o=menos&&(!tDif||difunde.o===menos)?menos:null;tDif=setTimeout(()=>{tDif=0;const m={t:'todo',st,rt:ahora()};for(const c of conex)if(c!==o&&c.open)c.send(m)},60)}
+// Del móvil solo se aceptan ajustes conocidos y con valores razonables
+function acepta(o,c){const n={};for(const[k,v]of Object.entries(o||{})){if(k in DEF&&typeof DEF[k]==='number'&&!['v','s'].includes(k)&&typeof v==='number'&&isFinite(v))n[k]=Math.max(0,Math.min(1000,v));else if((k==='flip'||k==='aza')&&typeof v==='boolean')n[k]=v;else if((k==='mu'||k==='so')&&Array.isArray(v)&&v.length===4)n[k]=v.map(x=>+!!x);
+  else if(k==='esc'&&Array.isArray(v))n.esc=v.slice(0,200).map(vEsc).filter(Boolean);else if(k==='x'||k==='c'){const r={};for(const[e,w]of Object.entries(v||{}))if(SC.some(s=>s.n===e))r[e]=k==='x'?sano(w):(Array.isArray(w)?w.slice(0,100):[]).map(vCom).filter(Boolean);n[k]=r}}
+ Object.assign(st,n);const i=SC.findIndex(s=>s.n===o.n);if(i>=0&&i!==cur){prev=cur;cur=st.s=i;mix=0;mixD=1.6}save(c);ui()}
+const HACE={dale:(i,on)=>{if([0,1,2,3].includes(i))dale(i,!!on)},limpia,otra,congela,oscuro,sesion:()=>alterna(),lanza:n=>{const e=st.esc.find(x=>x.n===n);if(e)lanza(e)},ritmo:b=>{au.hold=b?Math.max(50,Math.min(200,+b||0)):0;au.ph=0}};
+function pinQR(){const u=location.href.split('#')[0]+'#mando='+claveM,q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount(),c=$('qr-c'),k=8,g=c.getContext('2d');c.width=c.height=(n+8)*k;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.width);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*k,(y+4)*k,k,k)}
+const clave=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(v=>'abcdefghijklmnopqrstuvwxyz0123456789'[v%36]).join('');
+const dimeM=t=>$('qr-m').textContent=t,cuentaM=()=>{const n=[...conex].filter(c=>c.open).length;$('movil').textContent=par?n?'Mando conectado':'Mando: esperando al móvil':'Usar el móvil como mando';$('movil').setAttribute('aria-pressed',!!par);if(par)dimeM(n?n===1?'Hay un móvil conectado. Puedes esconder este código.':`Hay ${n} móviles conectados.`:'Escanéalo con la cámara del móvil. Los dos aparatos necesitan internet; mejor en la misma wifi.')};
+async function abreMando(nueva){$('qr').hidden=false;dimeM('Preparando el código…');try{if(!window.Peer)await carga('peerjs.min.js');if(!window.qrcode)await carga('qrcode.js')}catch{return dimeM('No se ha podido cargar. Comprueba la conexión y vuelve a pulsar.')}
+ cierraPar();try{claveM=!nueva&&localStorage.getItem('luces-mando')||clave();localStorage.setItem('luces-mando',claveM);localStorage.setItem('luces-mando-on','1')}catch{claveM=claveM||clave()}
+ const p=par=new Peer('luces-'+claveM,window.__peer||{});p.on('open',()=>{pinQR();$('qr-c').hidden=false;cuentaM()});
+ p.on('connection',c=>{c.on('open',()=>{conex.add(c);c.send({t:'todo',st,rt:ahora()});cuentaM()});c.on('data',m=>{if(!conex.has(c)||!m)return;if(m.t==='st')acepta(m.st,c);else if(m.t==='a'&&Object.hasOwn(HACE,m.a)&&Array.isArray(m.v)){HACE[m.a](...m.v.slice(0,2));if(m.a!=='dale'){difunde.o=null;difunde()}}});const f=()=>{conex.delete(c);for(let i=0;i<4;i++)pres[i]=0;cuentaM()};c.on('close',f);c.on('error',f)});
+ p.on('disconnected',()=>setTimeout(()=>{if(par===p&&!p.destroyed)try{p.reconnect()}catch{}},2500));
+ p.on('error',e=>{if(par!==p||[...conex].some(c=>c.open))return;if(e.type==='unavailable-id')setTimeout(()=>{if(par===p)abreMando(++reint>4&&!(reint=0))},3000);else if(!p.open)dimeM('El servicio de conexión no responde. Se vuelve a intentar solo.'),setTimeout(()=>{if(par===p&&!p.open&&!conex.size)abreMando()},5000)})}
+function cierraPar(){const p=par;par=null;for(const c of conex)c.close();conex.clear();p?.destroy()}
+$('movil').onclick=()=>{if(!par)abreMando();else $('qr').hidden=!$('qr').hidden};$('qr-n').onclick=()=>abreMando(true);$('qr-o').onclick=()=>{$('qr').hidden=true};$('qr-f').onclick=()=>{cierraPar();$('qr').hidden=true;try{localStorage.removeItem('luces-mando-on')}catch{}cuentaM()};
+if(!MANDO){if(WEB)$('movil').hidden=false;setInterval(()=>{if(!conex.size)return;const m={t:'n',v:[au.L,au.M,au.H,au.VZ,au.B,au.N,au.J].map(v=>Math.round(v*100)/100),g:[0,1,2,3].map(g1),b:estado(),s:$('s-m').textContent,i:SC[cur].n};for(const c of conex)if(c.open)c.send(m)},90);try{if(WEB&&localStorage.getItem('luces-mando-on'))abreMando().then(()=>$('qr').hidden=true)}catch{}}
+// --- lado del móvil
+function enviaSt(){if(tEnv)return;tEnv=setTimeout(()=>{tEnv=0;const d={n:st.n};for(const k in st){const j=JSON.stringify(st[k]);if(ultimo[k]!==j){ultimo[k]=j;d[k]=st[k]}}manda({t:'st',st:d})},45)}
+const lugar=t=>$('msg').textContent=t;
+async function conecta(){if(!conecta.ya)lugar('Conectando con el ordenador…');conecta.ya=1;try{if(!window.Peer)await carga('peerjs.min.js')}catch{lugar('Sin internet. Se vuelve a intentar solo.');return setTimeout(conecta,3000)}
+ par?.destroy();linea=null;const p=par=new Peer(window.__peer||{}),otra=s=>{if(par!==p)return;par=null;linea=null;p.destroy();document.body.classList.remove('listo');lugar(s);setTimeout(conecta,2500)};vistoN=Date.now();
+ p.on('open',()=>{const c=p.connect('luces-'+MANDO,{reliable:true});c.on('open',()=>{linea=c;vistoN=Date.now();document.body.classList.add('listo');lugar('Conectado. Lo que toques aquí cambia la proyección.')});c.on('data',m=>{if(par!==p||!m)return;vistoN=Date.now();
+  if(m.t==='todo'){Object.assign(st,m.st);const i=SC.findIndex(s=>s.n===st.n);if(i>=0)cur=st.s=i;for(const k in st)ultimo[k]=JSON.stringify(st[k]);quieto=m.rt.quieto;osc=m.rt.osc;ses.on=m.rt.ses;escA=m.rt.esc;au.hold=m.rt.man;$('free').hidden=!au.hold;ui()}
+  else if(m.t==='n'){['L','M','H','VZ','B','N','J'].forEach((k,i)=>au[k]=m.v[i]);mide(m.g,m.b);if($('s-m').textContent!==m.s)$('s-m').textContent=m.s}});c.on('close',()=>otra('Se ha perdido la conexión. Se vuelve a intentar solo.'))});
+ p.on('error',e=>{if(linea?.open)return;otra(e.type==='peer-unavailable'?'No encuentro el ordenador. Comprueba que Luces líquidas está abierta allí, o escanea el código otra vez.':'Sin conexión. Se vuelve a intentar solo.')})}
+addEventListener('hashchange',()=>{if(/^#mando=/.test(location.hash)&&location.hash!=='#mando='+MANDO)location.reload()});
+if(MANDO)setInterval(()=>{if(Date.now()-vistoN>9000&&par){const p=par;par=null;p.destroy();linea=null;document.body.classList.remove('listo');conecta()}},2000);
 // ---------- Pestañas
 function hoja(k){for(const x of'pds'){$('t-'+x).hidden=x!==k;$('tb-'+x).setAttribute('aria-pressed',x===k)}try{localStorage.setItem('luces-hoja',k)}catch{}$('p').scrollTop=0;document.body.classList.toggle('vivo',k==='d');directo()}
 for(const x of'pds')$('tb-'+x).onclick=()=>hoja(x);
@@ -883,8 +928,8 @@ $('b-l').onclick=()=>{limpia();barra(true)};$('b-c').onclick=()=>{const l=todas(
 addEventListener('keyup',e=>{if('1234'.includes(e.key))dale(+e.key-1,false)});
 addEventListener('keydown',e=>{if(e.target.matches('input,textarea')||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight')next(1);else if(e.key==='ArrowLeft')next(-1);else if(e.key==='f')project();else if(e.key==='l')limpia();else if(e.key==='b')oscuro();else if(e.key==='n')otra();else if(e.key===' '&&e.target===document.body){e.preventDefault();congela()}else if('1234'.includes(e.key)&&!e.repeat){const i=+e.key-1;dale(i,true)}else if(e.key==='h')hide(!document.body.classList.contains('off'))});
 ui();
-{let k='p';try{k=localStorage.getItem('luces-hoja')||'p'}catch{}hoja('pds'.includes(k)?k:'p')}
-if(gl){init();cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',init);requestAnimationFrame(frame)}else say('Este navegador no puede dibujar los visuales (le falta WebGL 2). Prueba con Chrome actualizado.');
+{let k=MANDO?'d':'p';try{k=localStorage.getItem('luces-hoja')||k}catch{}hoja('pds'.includes(k)?k:'p')}
+if(MANDO)conecta();else if(gl){init();cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',init);requestAnimationFrame(frame)}else say('Este navegador no puede dibujar los visuales (le falta WebGL 2). Prueba con Chrome actualizado.');
 $('ver').textContent='Versión '+VER;
 // Web instalable y sin conexión (solo fuera de Claude)
 if(WEB&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

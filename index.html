@@ -36,6 +36,9 @@ button[aria-pressed=true]{background:var(--ink);color:var(--on)}
 h1{font:400 clamp(24px,7vw,32px)/1.05 Shrikhand,Georgia,serif;margin:0;flex:1 1 auto}
 #bpm{font-weight:700;display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
 #pc{display:grid;gap:12px}#pc small{color:var(--soft);font-size:14px}#pc small:last-of-type{text-align:right}#pc h3{font-size:16px;margin:4px 0 0;font-weight:500}
+.mu button,.mu button[aria-pressed=true]{width:44px;height:44px;padding:0;border-radius:50%;background:var(--k);border:2px solid #8a5670}
+.mu button[aria-pressed=false]{transform:scale(.62)}.mu button[aria-pressed=true]{border:4px solid var(--bg);box-shadow:0 0 0 3px var(--ink)}
+.otro{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 12px;background:var(--up);border-radius:22px}.otro.si{box-shadow:0 0 0 3px var(--ink)}.otro input{width:34px;height:34px;padding:0;border:0;background:none}
 #bar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:8px;background:var(--bg);padding:8px;border-radius:16px;width:max-content;max-width:calc(100% - 24px)}.off.ver #bar{display:flex}.off.ver{cursor:auto}#bar button{min-height:52px;font-weight:700}
 #eq{display:grid;gap:10px}#eq label{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 10px}
 .k{width:18px;height:18px;border-radius:50%;background:var(--c);opacity:.2}.m{grid-column:1/-1;height:10px;border-radius:5px;background:var(--up);overflow:hidden}.m i{display:block;height:100%;background:var(--c);transform:scaleX(0);transform-origin:0 0}#eq input{accent-color:var(--c)}
@@ -91,7 +94,7 @@ details p{margin:0}
 </main>
 <script>
 {
-const VER='1.0',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
+const VER='1.1',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
 /* ---------- Escenas (GLSL) ---------- */
 const HEAD=`#version 300 es
 precision highp float;out vec4 O;
@@ -122,9 +125,9 @@ O=vec4(clamp(c,0.,1.),A);}`;
 const SC=[
 /* ===== AÑOS 50 =====
    mano: escena pintada sobre un lienzo con memoria (ver «Lienzo»); z: fuerza del zoom con los graves; m: música a la que acompaña */
-{d:0,n:'Goteo',m:'bebop y primer rock and roll',mano:'goteo',capas:3,w:0,z:.45,zoom:0,
+{d:0,n:'Goteo',m:'bebop y primer rock and roll',mano:'goteo',capas:3,tintas:1,w:0,z:.45,zoom:0,
 aj:[{k:'rel',n:'Relieve',d:50,a:'Tinta plana',b:'Trazo alto'},{k:'pro',n:'Profundidad',d:45,a:'Un solo plano',b:'Tres capas'},{k:'gro',n:'Grosor del trazo',d:100,min:30,max:250},{k:'can',n:'Cantidad de pintura',d:100,min:20,max:220},{k:'lev',n:'Levantar la pintura',d:50,a:'Quieta',b:'Sube con la música'}],
-gr:[{k:'fue',n:'Mancha según la fuerza',d:1},{k:'cho',n:'Chorretones que corren',d:1}],g:`uniform sampler2D PC1,PH1,PC2,PH2;
+gr:[{k:'fue',n:'Mancha según la fuerza',d:1},{k:'cho',n:'Chorretones que corren',d:1}],g:`uniform sampler2D PC1,PH1,PC2,PH2;uniform vec3 Fo;
 const vec2 LD=vec2(-.61,.79);float re,D;vec2 cam;
 vec2 tc(float i,vec2 p){return puv(p*(.96-.11*i*D)+cam*(i-1.)*D);}
 // Una capa: primero su sombra sobre todo lo que hay debajo, luego su pintura iluminada
@@ -140,7 +143,7 @@ col+=f*sp*smoothstep(.15,.5,q.r)*(.12+.45*re+.5*q.g+.35*J);col=mix(col,col*(.55+
 col=mix(col,col*vec3(.62,.66,.72),min(D,1.)*.34*(1.-i*.5));k=mix(k,col,al);}
 vec3 scene(vec2 p){float al=G*U[4]*.01;
 re=U[0]*.01*1.05+1.3*al;D=U[1]*.01*(1.+1.1*al);cam=.085*vec2(sin(Y*.31),cos(Y*.23));
-float we=.95+.09*(.5*sin(p.x*620.)*sin(p.y*620.)*smoothstep(500.,900.,min(R.x,R.y)))*(.6+.8*ns(p*40.))+.05*(ns(p*40.)-.5);vec3 k=vec3(.84,.77,.63)*we;
+float we=.95+.09*(.5*sin(p.x*620.)*sin(p.y*620.)*smoothstep(500.,900.,min(R.x,R.y)))*(.6+.8*ns(p*40.))+.05*(ns(p*40.)-.5);vec3 k=Fo*we;
 // fondo de caja: el marco da sombra dentro cuando hay profundidad
 vec2 W=R/min(R.x,R.y);k*=1.-min(D,1.)*.14;k*=1.-min(D,1.)*.5*max(exp(-(p.x+W.x)*4.5),exp(-(W.y-p.y)*4.5));k*=1.-min(D,1.)*.25*max(exp(-(W.x-p.x)*7.),exp(-(p.y+W.y)*7.));
 capa(PC,PH,0.,p,we,k);capa(PC1,PH1,1.,p,we,k);capa(PC2,PH2,2.,p,we,k);return k*(1.-.05*dot(p,p));}`},
@@ -436,13 +439,20 @@ else{vec2 d=D.xy-A.xy;float l2=max(dot(d,d),1e-9),t=clamp(dot(p-A.xy,d)/l2,0.,1.
  if(k>2.5){float b=ns(vec2(v*11.+s*40.,dot(p,u)*2.5+s*7.));al*=smoothstep(.2,.48,b+(1.-abs(v))*.42);h=.35+.55*b;}} // 3 brocha
 al*=G.a;if(al<.003)discard;O=vec4(c,al);E=vec4(h,K.z,0.,al);}`;
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],gau=()=>(rnd()+rnd()+rnd()-1.5)*.8;
-const TI={neg:[.035,.032,.04],bla:[.95,.93,.87],pla:[.66,.68,.70],ama:[.97,.77,.07],tur:[.05,.62,.62],roj:[.78,.16,.09],ocr:[.82,.55,.17],cru:[.84,.77,.63]};
+const TI={neg:[.035,.032,.04],bla:[.95,.93,.87],pla:[.66,.68,.70],ama:[.97,.77,.07],tur:[.05,.62,.62],roj:[.78,.16,.09],ocr:[.82,.55,.17],cru:[.84,.77,.63],azu:[.07,.22,.62],nar:[.95,.42,.06],ros:[.93,.36,.55],ver:[.16,.5,.22]};
+// Tintas y fondos que se pueden elegir en los estilos con «tintas»
+const TIN=[['neg','Negro',3],['bla','Blanco',2],['pla','Plata',1],['ama','Amarillo',1],['tur','Turquesa',1],['roj','Rojo',1],['azu','Azul',1],['nar','Naranja',1],['ros','Rosa',1],['ver','Verde',1]],TDEF=['neg','bla','pla','ama','tur'];
+const FON=[['#d6c4a1','Lienzo crudo'],['#f3efe6','Blanco'],['#8b8a86','Gris'],['#141316','Negro'],['#15213f','Azul noche'],['#0f5257','Verde azulado'],['#8e2a1c','Teja'],['#d39a2a','Mostaza']];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),css=c=>`rgb(${c.map(v=>v*255|0)})`;
+const tintas=i=>{const a=val(i,'col',TDEF).filter(k=>TI[k]);return a.length?a:TDEF};
+// base: respeta el peso de cada tinta (manda el negro); si no, todas por igual
+const tinta=(z,base)=>{const a=z.pal;if(!base)return TI[pick(a)];const w=a.map(k=>TIN.find(t=>t[0]===k)[2]);let n=rnd(w.reduce((x,y)=>x+y));for(let i=0;i<a.length;i++)if((n-=w[i])<0)return TI[a[i]];return TI[a[0]]};
 let pp,atl,pvao,pbuf,pdat=new Float32Array(13*4096),lz={};
 function lienzo(m){const ar=cv.clientWidth/Math.max(1,cv.clientHeight);let z=lz[m];if(z&&Math.abs(z.ar/ar-1)<.03)return z;
  const v=z,N=SC.find(s=>s.mano===m).capas||1,M=1.14,ps=ar>1?[ar*M,M]:[M,M/ar],k=1500/Math.max(...ps),w=ps[0]*k|0,h=ps[1]*k|0;
  const b=Array.from({length:N},()=>{const tx=[0,1].map(()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t});
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);tx.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);return{tx,f,q:[]}});
- z=lz[m]={ar,ps,w,h,b,cp:0,N,gr:1,ca:1,fue:1,cho:1,L:0,pt:[],ma:[],esp:[],hum:[],ve:0,n:0};
+ z=lz[m]={ar,ps,w,h,b,cp:0,N,gr:1,ca:1,fue:1,cho:1,L:0,pt:[],ma:[],esp:[],hum:[],pal:tintas(SC.findIndex(s=>s.mano===m)),ve:0,n:0};
  // Al girar la pantalla se conserva lo pintado, recortado al nuevo formato
  if(v){const a=Math.max(ps[0]/v.ps[0],ps[1]/v.ps[1]),w2=ps[0]/v.ps[0]/a*v.w/2,h2=ps[1]/v.ps[1]/a*v.h/2,A=gl.createFramebuffer(),D=gl.createFramebuffer();gl.bindFramebuffer(gl.READ_FRAMEBUFFER,A);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,D);
   b.forEach((c,j)=>{for(const i of[0,1]){gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,v.b[j].tx[i],0);gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.tx[i],0);gl.blitFramebuffer(v.w/2-w2|0,v.h/2-h2|0,v.w/2+w2|0,v.h/2+h2|0,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.LINEAR)}});
@@ -466,16 +476,16 @@ function vuela(z,dt){z.pt=z.pt.filter(g=>{z.cp=g.cp;const n=Math.max(1,Math.ceil
 const MANO={
  // Graves: manchas lanzadas. Medios: latigazos. Agudos: salpicadura fina. Notas sostenidas: el hilo que no se corta.
  goteo(z,dt,ev,mid,act){const[X,Y]=z.ps;
-  const nh=Math.max(1,Math.round(6*z.ca));z.ma.length=Math.min(z.ma.length,nh);while(z.ma.length<nh){const i=z.ma.length%6;z.ma.push({cp:z.ma.length%3,x:rnd(-X,X)*.7,y:rnd(-Y,Y)*.7,a:rnd(6.3),w:3,c:[TI.neg,TI.bla,TI.neg,TI.pla,TI.neg,TI.tur][i],g:rnd(.5,1.5),p:0})}
+  const nh=Math.max(1,Math.round(6*z.ca));z.ma.length=Math.min(z.ma.length,nh);while(z.ma.length<nh){z.ma.push({cp:z.ma.length%3,x:rnd(-X,X)*.7,y:rnd(-Y,Y)*.7,a:rnd(6.3),w:3,c:tinta(z,1),g:rnd(.5,1.5),p:0})}
   const veces=()=>Math.floor(z.ca+rnd());
   for(const[k,s]of ev)for(let u=0,U=k==='B'?Math.max(1,veces()):veces();u<U;u++){const x=rnd(-X,X)*.8,y=rnd(-Y,Y)*.8;z.cp=z.n++%3;
-   if(k==='B'){const c=pick([TI.neg,TI.neg,TI.neg,TI.bla,TI.bla,TI.pla,TI.ama]),a=rnd(6.3),r=rnd(.03,.085)*(z.fue?.55:.5+.6*s),m=c===TI.pla?1:0;if(z.fue)z.esp.push({x,y,a,c,m,cp:z.cp,R:rnd(.045,.075),r:.01,sd:rnd(),t:0,pk:z.L});else put(z,4,[x,y,r],[x,y,r],c,1,m);
+   if(k==='B'){const c=tinta(z,1),a=rnd(6.3),r=rnd(.03,.085)*(z.fue?.55:.5+.6*s),m=c===TI.pla?1:0;if(z.fue)z.esp.push({x,y,a,c,m,cp:z.cp,R:rnd(.045,.075),r:.01,sd:rnd(),t:0,pk:z.L});else put(z,4,[x,y,r],[x,y,r],c,1,m);
     for(let i=0,n=z.fue?rnd(1,3):rnd(3,7);i<n;i++)gota(z,x+rnd(-r,r)*.8,y+rnd(-r,r)*.8,a+gau()*.9,rnd(1,6)*s,{w:gau()*7,tw:30,dr:rnd(3,7),r:rnd(.003,.013),l:rnd(.12,.55),c,gota:1,mt:m});
     for(let i=0;i<4;i++){const q=r*rnd(.25,.6),u=x+Math.cos(a+gau())*r*rnd(.8,2.6),v=y+Math.sin(a+gau())*r*rnd(.8,2.6);put(z,4,[u,v,q],[u,v,q],c,1,m)}
     for(let i=0,n=z.fue?8:26;i<n;i++){const d=rnd(.05,.9)*rnd()+.04,b=a+gau()*1.5,r=rnd(.002,.012);put(z,0,[x+Math.cos(b)*d,y+Math.sin(b)*d,r],[x+Math.cos(b)*(d+r*2),y+Math.sin(b)*(d+r*2),r*.7],c,1,m)}
     for(let i=0;i<(z.fue?0:3);i++)gota(z,x+rnd(-r,r)*.6,y-r*.3,-Math.PI/2,rnd(.12,.42),{dr:.9,cae:1,r:rnd(.004,.009),l:rnd(.8,2),c,gota:1,mt:m})}
-   if(k==='N'){const c=pick([TI.ama,TI.tur,TI.bla,TI.neg,TI.neg,TI.pla]);gota(z,x,y,Math.atan2(-y,-x)+gau()*1.6,rnd(3.5,7)*(.6+.4*s),{w:rnd(1,9)*pick([-1,1]),tw:26,dr:1,r:rnd(.004,.012),l:rnd(.35,.8),c,gota:1});for(const h of z.ma)if(rnd()<.35){h.c=pick([TI.neg,TI.neg,TI.bla,TI.pla,TI.tur,TI.ama])}}
-   if(k==='J'){const c=pick([TI.bla,TI.pla,TI.neg,TI.tur,TI.ama]);for(let i=0;i<14;i++){const r=rnd(.0015,.008)*(.6+.5*s),u=x+gau()*.34,v=y+gau()*.34;put(z,0,[u,v,r],[u+gau()*.02,v+gau()*.02,r*.7],c,1,c===TI.pla?1:0)}}}
+   if(k==='N'){const c=tinta(z);gota(z,x,y,Math.atan2(-y,-x)+gau()*1.6,rnd(3.5,7)*(.6+.4*s),{w:rnd(1,9)*pick([-1,1]),tw:26,dr:1,r:rnd(.004,.012),l:rnd(.35,.8),c,gota:1});for(const h of z.ma)if(rnd()<.35){h.c=tinta(z,1)}}
+   if(k==='J'){const c=tinta(z);for(let i=0;i<14;i++){const r=rnd(.0015,.008)*(.6+.5*s),u=x+gau()*.34,v=y+gau()*.34;put(z,0,[u,v,r],[u+gau()*.02,v+gau()*.02,r*.7],c,1,c===TI.pla?1:0)}}}
   // Chorretones frescos: cada golpe grave los empuja un poco más abajo
   if(z.cho)for(const[k,s]of ev)if(k==='B'){const L=z.hum;z.hum=[];for(const g of L){if(rnd()<.5){z.cp=g.cp;gota(z,g.x,g.y,-Math.PI/2+gau()*.1,rnd(.25,.85)*(.35+s),{dr:2.2,cae:1,r:g.r*.94,l:rnd(.3,.6),c:g.c,gota:1,mt:g.mt,n:g.n+1})}else z.hum.push(g)}}
   z.esp=z.esp.filter(e=>{z.cp=e.cp;e.t+=dt;e.pk=Math.max(e.pk,z.L);const F=Math.min(1.3,e.pk)**1.7;e.r+=(e.R*(.35+2.1*F)-e.r)*(1-Math.exp(-dt*24));put(z,4,[e.x,e.y,e.r],[e.x,e.y,e.r],e.c,1,e.m,e.sd);if(e.t<.2)return true;
@@ -519,7 +529,7 @@ let vao;function initLienzo(){lz={};pp=prog(PF,PV);atl=gl.createTexture();atlas(
  pbuf=gl.createBuffer();pvao=gl.createVertexArray();gl.bindVertexArray(pvao);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);[[3,0],[3,3],[4,6],[3,10]].forEach(([n,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,52,o*4);gl.vertexAttribDivisor(i,1)});gl.bindVertexArray(vao)}
 const sl=[0,0,0];let gen=0;let Y=2;
 function pinta(dt){const G={B:0,N:1,J:2},e=dt?evs.splice(0).filter(([k])=>g1(G[k])>0).map(([k,v])=>[k,Math.min(1.4,v*g1(G[k]))]):[];
- for(const i of mix<1&&prev>=0?[prev,cur]:[cur]){const m=SC[i].mano;if(!m)continue;const z=lienzo(m);z.gr=val(i,'gro',100)/100;z.ca=val(i,'can',100)/100;z.fue=val(i,'fue',1);z.cho=val(i,'cho',1);z.L=au.L*g1(0);if(z.bor>0&&dt){z.bor-=dt;evs.length=0;velo(z,.22);flush(z);if(z.bor<=0)blanco(z);continue}if(dt){MANO[m](z,Math.min(dt,.05),e,au.M*g1(1),au.E*Math.min(1,g1(1)));flush(z)}}}
+ for(const i of mix<1&&prev>=0?[prev,cur]:[cur]){const m=SC[i].mano;if(!m)continue;const z=lienzo(m);z.gr=val(i,'gro',100)/100;z.ca=val(i,'can',100)/100;z.fue=val(i,'fue',1);{const p=tintas(i);if(p.join()!==z.pal.join()){z.pal=p;for(const h of z.ma)if(!p.some(k=>TI[k]===h.c))h.c=tinta(z,1)}}z.cho=val(i,'cho',1);z.L=au.L*g1(0);if(z.bor>0&&dt){z.bor-=dt;evs.length=0;velo(z,.22);flush(z);if(z.bor<=0)blanco(z);continue}if(dt){MANO[m](z,Math.min(dt,.05),e,au.M*g1(1),au.E*Math.min(1,g1(1)));flush(z)}}}
 let P=[],post,copy,fb=[],W=0,H=0,q=.6,cur=st.s,prev=-1,mix=1,T=20,Cn=0,lt=0,slow=0,fast=0;
 function init(){P=[];fb=[];W=0;post=prog(POST);copy=prog(COPY);vao=gl.createVertexArray();gl.bindVertexArray(vao);initLienzo()}
 function size(){const w=cv.clientWidth,h=cv.clientHeight,k=Math.min(devicePixelRatio||1,1920/Math.max(w,h))*q,a=Math.max(2,w*k|0),b=Math.max(2,h*k|0);if(a===W&&b===H)return;
@@ -531,7 +541,7 @@ function scene(i,a,B){const g=P[i]||=prog(HEAD+`#define GZ float(${SC[i].z??1})\
  for(const[k,v]of[['T',T],['B',B],['C',Cn],['L',au.L*g1(0)],['M',au.M*g1(1)],['H',au.H*g1(2)],['N',au.N*g1(1)],['J',au.J*g1(2)],['Q',au.q%997],['E',au.E],['S',st.sym],['A',a],['X',st.hue*Math.PI/180]])if(u[k])gl.uniform1f(u[k],v);
  if(u.V)gl.uniform3f(u.V,...sl.map((v,i)=>v*g1(i)));if(u.Y)gl.uniform1f(u.Y,Y);
  if(u.PH){const z=lienzo(SC[i].mano);gl.uniform2f(u.PS,...z.ps);z.b.forEach((c,n)=>['PC','PH'].forEach((k,j)=>{gl.activeTexture(gl.TEXTURE2+n*2+j);gl.bindTexture(gl.TEXTURE_2D,c.tx[j]);const q=u[k+(n||'')];if(q)gl.uniform1i(q,2+n*2+j)}));}
- if(u.G)gl.uniform1f(u.G,gen);
+ if(u.G)gl.uniform1f(u.G,gen);if(u.Fo)gl.uniform3f(u.Fo,...hex(val(i,'fon',FON[0][0])));
  gl.uniform1f(u.Zm,val(i,'zoom',SC[i].zoom??1));if(u.U){const a=[...SC[i].aj||[],...SC[i].gr||[]].map(c=>val(i,c.k,c.d));while(a.length<8)a.push(0);gl.uniform1fv(u.U,a)}
  if(u.F)gl.uniform1fv(u.F,F.map((v,i)=>v*g1(i<5?0:i<11?1:2)));gl.drawArrays(gl.TRIANGLES,0,3)}
 function frame(t){requestAnimationFrame(frame);if(gl.isContextLost())return;const raw=(t-lt)/1000,real=Math.min(.1,raw||.016),dt=paused?0:real;lt=t;
@@ -560,12 +570,14 @@ for(const k in RG)$(k).oninput=e=>{st[k]=+e.target.value;save();ui()};
 let pcur=-1;
 // Mandos propios del estilo elegido; solo se rehacen al cambiar de estilo
 function propios(){const s=SC[cur];if(pcur!==cur){pcur=cur;$('pt').textContent='Ajustes de '+s.n;
-  $('pc').innerHTML=(s.aj||[]).map(c=>`<label for="x-${c.k}">${c.n}<output></output><input type="range" id="x-${c.k}" min="${c.min??0}" max="${c.max??100}">${c.a?`<small>${c.a}</small><small>${c.b}</small>`:''}</label>`).join('')+`<h3>Con los graves</h3><div class="row">${[{k:'zoom',n:'Acercamiento'},...s.gr||[]].map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`+(s.aj?`<button id="x-0">Restablecer ${s.n}</button>`:'');
+  $('pc').innerHTML=(s.aj||[]).map(c=>`<label for="x-${c.k}">${c.n}<output></output><input type="range" id="x-${c.k}" min="${c.min??0}" max="${c.max??100}">${c.a?`<small>${c.a}</small><small>${c.b}</small>`:''}</label>`).join('')+(s.tintas?`<h3>Colores de la pintura <span id="x-n"></span></h3><div class="row mu">${TIN.map(t=>`<button id="t-${t[0]}" aria-label="${t[1]}" title="${t[1]}" style="--k:${css(TI[t[0]])}"></button>`).join('')}</div><h3>Color del fondo</h3><div class="row mu">${FON.map((f,i)=>`<button id="f-${i}" aria-label="${f[1]}" title="${f[1]}" style="--k:${f[0]}"></button>`).join('')}<label class="otro" for="x-fon">Otro<input type="color" id="x-fon"></label></div>`:'')+`<h3>Con los graves</h3><div class="row">${[{k:'zoom',n:'Acercamiento'},...s.gr||[]].map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`+(s.aj?`<button id="x-0">Restablecer ${s.n}</button>`:'');
   const pon=(k,v)=>{st.x={...st.x,[s.n]:{...st.x?.[s.n],[k]:v}};save();propios()};
   for(const c of s.aj||[])$('x-'+c.k).oninput=e=>pon(c.k,+e.target.value);
   for(const c of[{k:'zoom',d:s.zoom??1},...s.gr||[]])$('x-'+c.k).onclick=()=>pon(c.k,val(cur,c.k,c.d)?0:1);
+  if(s.tintas){for(const t of TIN)$('t-'+t[0]).onclick=()=>{const a=tintas(cur),n=a.includes(t[0])?a.filter(k=>k!==t[0]):[...a,t[0]];if(n.length)pon('col',n)};FON.forEach((f,i)=>$('f-'+i).onclick=()=>pon('fon',f[0]));$('x-fon').oninput=e=>pon('fon',e.target.value)}
   if(s.aj)$('x-0').onclick=()=>{st.x={...st.x,[s.n]:{}};save();propios()}}
  for(const c of s.aj||[]){const v=val(cur,c.k,c.d);$('x-'+c.k).value=v;$('x-'+c.k).parentNode.querySelector('output').textContent=v+' %'}
+ if(s.tintas){const a=tintas(cur),f=val(cur,'fon',FON[0][0]);for(const t of TIN)$('t-'+t[0]).setAttribute('aria-pressed',a.includes(t[0]));$('x-n').textContent='('+a.length+')';FON.forEach((q,i)=>$('f-'+i).setAttribute('aria-pressed',q[0]===f));$('x-fon').value=f;$('x-fon').parentNode.classList.toggle('si',!FON.some(q=>q[0]===f))}
  for(const c of[{k:'zoom',d:s.zoom??1},...s.gr||[]])$('x-'+c.k).setAttribute('aria-pressed',!!val(cur,c.k,c.d))}
 function ui(){propios();$('b-l').hidden=!SC[cur].mano;const d=SC[cur].d;$('para').textContent=SC[cur].m?'Para '+SC[cur].m+'.':'';$('para').hidden=!SC[cur].m;$('lim').hidden=!SC[cur].mano;DEC.forEach((_,i)=>$('d-'+i).setAttribute('aria-pressed',i===d));SC.forEach((s,i)=>{$('s-'+i).hidden=s.d!==d;$('s-'+i).setAttribute('aria-pressed',i===cur)});
  for(const k in RG){$(k).value=st[k];$(k).parentNode.querySelector('output').textContent=RG[k](st[k])}$('auto').setAttribute('aria-pressed',st.auto);$('auto').textContent=st.auto?'Cambia solo cada 32 golpes':'Cambiar de estilo solo';$('flip').setAttribute('aria-pressed',st.flip)}

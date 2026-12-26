@@ -8,6 +8,14 @@ Proyecciones psicodélicas que reaccionan a la música por el micrófono del mó
 - En ordenador, con Chrome o Edge, también puede seguir el audio de una pestaña o del equipo, sin micro.
 - El sonido se analiza en el propio aparato: no se graba ni se envía.
 
+## Tres hojas
+
+- **Preparar:** estilo, ajustes propios y cómo reacciona a la música (fuerza, umbral y caída de cada canal, movimiento propio). Con todo a cero, la imagen se queda quieta.
+- **Directo:** mezcla con disparo a mano, solo y silencio; congelar, negro, limpiar, escenas.
+- **Sesión:** escenas guardadas que se suceden solas; el cambio espera al siguiente golpe grave.
+
+En ordenador, **Ventana para el proyector** muestra solo la imagen. Teclas: 1-4 disparan los canales, espacio congela, B negro, N siguiente escena, L limpiar, F pantalla completa.
+
 ## Probar en el ordenador
 
 El micrófono solo funciona en `https` o en `localhost`:

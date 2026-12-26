@@ -34,6 +34,8 @@ Valores que llegan de la música: `L`, `M`, `H` (nivel de bajos, medios y agudos
 
 También `V` (niveles lentos de las tres bandas) e `Y` (segundos). Opciones por estilo: `m` (música a la que acompaña), `z` (zoom con los graves), `w` (ondulación con los medios), `h` (giro de color) y `mano`.
 
+Ajustes propios de cada estilo: `aj` (deslizadores) y `gr` (interruptores de reacción a los graves). Llegan al código GLSL en `U[0]`, `U[1]`… en ese orden. `zoom: 0` deja el acercamiento apagado de serie y `capas` indica cuántos lienzos superpuestos usa.
+
 Los estilos con `mano` (Goteo, Collage) pintan sobre un lienzo con memoria: cada golpe de la música añade pintura o recortes. Sus gestos están en `MANO`.
 
 Al publicar un cambio, sube el número de `VER`: se ve al final del panel.

@@ -3,7 +3,7 @@
 Proyecciones psicodélicas que reaccionan a la música por el micrófono del móvil. Para TV o proyector.
 
 - **App:** https://jotajj.github.io/LucesLiquidas/
-- 18 estilos por época, de los años 50 a hoy.
+- 19 estilos por época, de los años 50 a hoy.
 - Bajos, medios y agudos mueven cosas distintas y se regulan por separado.
 - En ordenador, con Chrome o Edge, también puede seguir el audio de una pestaña o del equipo, sin micro.
 - El sonido se analiza en el propio aparato: no se graba ni se envía.
@@ -35,7 +35,7 @@ Valores que llegan de la música: `L`, `M`, `H` (nivel de bajos, medios y agudos
 
 También `V` (niveles lentos de las tres bandas) e `Y` (segundos). Opciones por estilo: `m` (música a la que acompaña), `z` (zoom con los graves), `w` (ondulación con los medios), `h` (giro de color) y `mano`.
 
-Ajustes propios de cada estilo: `aj` (deslizadores) y `gr` (interruptores de reacción a los graves). Llegan al código GLSL en `U[0]`, `U[1]`… en ese orden. `zoom: 0` deja el acercamiento apagado de serie y `capas` indica cuántos lienzos superpuestos usa. `tintas: 1` añade el selector de colores y de fondo (listas `TIN` y `FON`). `op` son interruptores de opciones (tras `gr` en `U`), `tdef` y `fdef` los colores y el fondo de serie. `com` son las combinaciones de serie; las que guarda cada persona quedan en su navegador.
+Ajustes propios de cada estilo: `aj` (deslizadores) y `gr` (interruptores de reacción a los graves). Llegan al código GLSL en `U[0]`, `U[1]`… en ese orden. `zoom: 0` deja el acercamiento apagado de serie y `capas` indica cuántos lienzos superpuestos usa. `tintas: 1` añade el selector de colores y de fondo (listas `TIN` y `FON`). `op` son interruptores de opciones (tras `gr` en `U`), `tdef` y `fdef` los colores y el fondo de serie. `luz: 1` hace que el lienzo sume luz en vez de tapar. `com` son las combinaciones de serie; las que guarda cada persona quedan en su navegador.
 
 Los estilos con `mano` (Goteo, Collage) pintan sobre un lienzo con memoria: cada golpe de la música añade pintura o recortes. Sus gestos están en `MANO`.
 

@@ -48,10 +48,18 @@ Valores que llegan de la música: `L`, `M`, `H` (nivel de bajos, medios y agudos
 
 También `V` (niveles lentos de las tres bandas) e `Y` (segundos). Opciones por estilo: `m` (música a la que acompaña), `z` (zoom con los graves), `w` (ondulación con los medios), `h` (giro de color) y `mano`.
 
-Ajustes propios de cada estilo: `aj` (deslizadores) y `gr` (interruptores de reacción a los graves). Llegan al código GLSL en `U[0]`, `U[1]`… en ese orden. `zoom: 0` deja el acercamiento apagado de serie y `capas` indica cuántos lienzos superpuestos usa. `tintas: 1` añade el selector de colores y de fondo (listas `TIN` y `FON`). `op` son interruptores de opciones (tras `gr` en `U`), `tdef` y `fdef` los colores y el fondo de serie. `luz: 1` hace que el lienzo sume luz en vez de tapar. `com` son las combinaciones de serie; las que guarda cada persona quedan en su navegador.
+Ajustes propios de cada estilo: `aj` (deslizadores) y `gr` (interruptores de reacción a los graves). Llegan al código GLSL en `U[0]`, `U[1]`… en ese orden. `zoom: 0` deja el acercamiento sin conectar de serie y `capas` indica cuántos lienzos superpuestos usa. `tintas: 1` añade el selector de colores y de fondo (listas `TIN` y `FON`). `op` son interruptores de opciones (tras `gr` en `U`), `tdef` y `fdef` los colores y el fondo de serie. `luz: 1` hace que el lienzo sume luz en vez de tapar. `com` son las combinaciones de serie; las que guarda cada persona quedan en su navegador.
 
 Los estilos con `mano` (Goteo, Collage) pintan sobre un lienzo con memoria: cada golpe de la música añade pintura o recortes. Sus gestos están en `MANO`.
 
 Al publicar un cambio, sube el número de `VER`: se ve al final del panel.
 
 Aviso: evita destellos a pantalla completa; pueden afectar a personas con epilepsia fotosensible.
+
+## Matriz de conexiones
+
+Cada estilo tiene una tabla que decide qué sonido mueve qué (Preparar y Directo, «Conexiones»). Columnas (`FU`): bombo, caja, platillos, notas graves, medias y agudas, voz, intensidad y pulso. Filas: los cuatro movimientos propios del estilo (`de: [...]` en `SC`; si falta, `FD`) y cinco efectos comunes (`FX`: acercamiento, color, brillo, giro y velocidad).
+
+- `serie()` da las conexiones de serie. Los cambios se guardan por estilo en `st.x[estilo]` con claves como `k0B` (fila 0, bombo), también en las escenas.
+- `enruta()` calcula en cada fotograma las salidas `sa` (ya con los volúmenes aplicados), los golpes repartidos `disp` y los efectos `fx`. Los estilos leen de ahí, nunca del oído `au` directamente.
+- En el código GLSL los uniformes no cambian: `L`/`B` son la fila 1, `M`/`N` la 2, `H`/`J` la 3 y `VZ` la 4. `F[16]` sigue siendo el espectro tal como suena.

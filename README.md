@@ -3,7 +3,7 @@
 Proyecciones psicodélicas que reaccionan a la música por el micrófono del móvil. Para TV o proyector.
 
 - **App:** https://jotajj.github.io/LucesLiquidas/
-- 13 estilos por época, de los años 50 a hoy.
+- 15 estilos por época, de los años 50 a hoy.
 - Bajos, medios y agudos mueven cosas distintas y se regulan por separado.
 - El sonido se analiza en el móvil: no se graba ni se envía.
 
@@ -31,6 +31,10 @@ Luego abre http://localhost:8000
 En `index.html`, la lista `SC` tiene un elemento por estilo: `d` es la época (0 = 50s … 5 = Hoy), `n` el nombre y `g` el código GLSL con `vec3 scene(vec2 p)`.
 
 Valores que llegan de la música: `L`, `M`, `H` (nivel de bajos, medios y agudos), `B`, `N`, `J` (golpe de cada banda), `C` (cuenta de golpes graves), `F[16]` (espectro) y `T` (tiempo).
+
+También `V` (niveles lentos de las tres bandas) e `Y` (segundos). Opciones por estilo: `m` (música a la que acompaña), `z` (zoom con los graves), `w` (ondulación con los medios), `h` (giro de color) y `mano`.
+
+Los estilos con `mano` (Goteo, Collage) pintan sobre un lienzo con memoria: cada golpe de la música añade pintura o recortes. Sus gestos están en `MANO`.
 
 Al publicar un cambio, sube el número de `VER`: se ve al final del panel.
 

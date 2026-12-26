@@ -95,13 +95,13 @@ details p{margin:0}
 </main>
 <script>
 {
-const VER='1.4',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
+const VER='1.5',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
 /* ---------- Escenas (GLSL) ---------- */
 const HEAD=`#version 300 es
 precision highp float;out vec4 O;
 uniform vec2 R;uniform float T,B,C,L,M,H,E,S,A,X,N,J,Q;
 // L/M/H nivel de bajos/medios/agudos; B/N/J golpe de cada uno; C y Q cuentan golpes graves y agudos
-const float I=1.;uniform float F[16];uniform vec3 V;uniform float Y;uniform sampler2D PC,PH;uniform vec2 PS;uniform float U[8],Zm,G;
+const float I=1.;uniform float F[16];uniform vec3 V;uniform float Y;uniform sampler2D PC,PH;uniform vec2 PS;uniform float U[12],Zm,G;
 // U: ajustes propios del estilo (aj y luego gr); Zm: acercamiento sí o no; G: volumen general suavizado
 // V: niveles lentos de las tres bandas; Y: segundos; PC/PH: color y relieve del lienzo
 #define PI 3.14159265
@@ -167,6 +167,25 @@ for(int t=0;t<3;t++){float ft=float(t),nn=t==0?n1:t==1?n2:n3,w=mix(.003,.05+.075
 c=mix(c,cj*(.9+(nn-.5)*.5*tn+(br-.5)*.2*tn+lu*(.08+1.25*a)*dentro),m*vis*(.5+.14*ft));}}
 c=1.-(1.-min(c,1.))*(1.-min(ha,1.));
 return c*(1.+(ns(p*vec2(230.,60.))*ns(p*vec2(60.,230.))-.27)*.22*te*te)+(h2(gl_FragCoord.xy)-.5)*.012;}`},
+{d:0,n:'Película rayada',m:'jazz de piano, swing y boogie',mano:'cine',capas:2,trans:1,w:0,z:.12,zoom:0,tintas:1,tdef:['bla','ama','roj','tur','ros'],fdef:'#141316',
+com:[{n:'Celuloide',v:{col:['bla','ama','roj','tur','ros'],fon:'#141316',pin:100,des:30}},{n:'Solo raya',v:{col:['bla'],fon:'#141316',pin:0,des:45}},{n:'Cuaderno',v:{col:['neg','roj','azu'],fon:'#f3efe6',pin:60,des:15}},{n:'Verbena',v:{col:['bla','ama','nar','ros','ver'],fon:'#15213f',pin:140,des:20}}],
+aj:[{k:'lin',n:'Líneas que vibran',d:6,max:14,f:v=>v},{k:'sig',n:'Signos dibujados',d:100,max:200},{k:'pin',n:'Pintura sobre la película',d:100,max:200},{k:'cad',n:'Cadencia',d:12,min:6,max:24,f:v=>v+' dibujos/s',a:'Animación a saltos',b:'Más fluida'},{k:'per',n:'Persistencia',d:45,max:95,a:'Fotograma limpio',b:'Estela de dibujos'},{k:'tem',n:'Temblor del trazo',d:45,a:'Mano firme',b:'Mano nerviosa'},{k:'gro',n:'Grosor de la raya',d:100,min:40,max:260},{k:'des',n:'Desgaste de la película',d:30}],
+op:[{k:'mue',n:'Muelle bailarín',d:1},{k:'ban',n:'Ver la banda de sonido',d:0}],g:`uniform sampler2D PC1,PH1;uniform vec3 Fo;uniform float Bs[48];
+vec3 scene(vec2 p){vec2 W=R/min(R.x,R.y);float q=floor(Y*U[3]),ds=U[7]*.01;vec2 p0=p;p+=(vec2(h1(q*1.7),h1(q*2.9))-.5)*.008*ds;p*=.97;
+float oscuro=step(dot(Fo,vec3(.33)),.45);
+// emulsión con aguas verticales, quieta para que no parpadee
+float em=fb(p*vec2(7.,1.1)+3.)*.6+ns(p*vec2(46.,2.4))*.4;vec3 k=Fo*(.86+.28*em)+oscuro*vec3(.02,.012,.02)*em;
+vec4 t=texture(PC,puv(p));if(t.a>.004){vec3 c=t.rgb/t.a;float ve=.62+.55*fb(p*vec2(9.,2.5)+c.rg*9.)+.18*(ns(p*vec2(110.,7.))-.5);k=mix(k,c*ve,smoothstep(0.,.8,t.a)*.86);}
+// rayado: el filo levanta la emulsión y deja un borde cálido
+vec4 g=texture(PC1,puv(p));float b=.0055,an=(texture(PC1,puv(p+vec2(b,0))).a+texture(PC1,puv(p-vec2(b,0))).a+texture(PC1,puv(p+vec2(0,b))).a+texture(PC1,puv(p-vec2(0,b))).a)*.25;
+float bo=clamp(an-g.a,0.,1.);k=mix(k,oscuro>.5?k*.4+vec3(.5,.24,.03):k*.82,bo*.55);
+if(g.a>.004)k=mix(k,g.rgb/g.a*(.93+.12*ns(p*60.)),smoothstep(0.,.75,g.a));
+// desgaste: rayas de proyector y motas
+float dc=oscuro>.5?1.:-1.;for(int i=0;i<3;i++){float f=float(i),qq=floor(q/(7.+f*4.)),x=(h1(qq*3.3+f*7.)-.5)*2.*W.x+.01*sin(p.y*3.+f);k+=dc*ds*.3*step(.45,h1(qq+f*2.))*smoothstep(.0022,.0006,abs(p0.x-x))*(.4+.6*ns(vec2(p.y*9.,qq)));}
+vec2 u=p0*5.,gg=floor(u);float hh=h2(gg+q*1.3);vec2 o=vec2(h2(gg+q*2.1),h2(gg-q*1.9))-.5;k+=dc*step(1.-.07*ds,hh)*smoothstep(.055,.03,length((fract(u)-.5-o*.7)*vec2(1.,.6+hh)))*.55;
+// banda de sonido óptica: la propia música dibujada al margen
+if(U[9]>.5){float x=(p0.x+W.x)/.2;if(x<1.){float yy=(p0.y+W.y)/(2.*W.y)*47.;int n=int(clamp(yy,0.,46.));float v=mix(Bs[n],Bs[n+1],fract(yy));float on=aa(abs(x-.5)-(.05+.4*v)*(.72+.28*step(.5,fract(yy*2.))));k=mix(vec3(.03),vec3(.95,.92,.82),on);k*=1.-aa(abs(x-.985)-.012)*.8;}}
+vec2 e=abs(p0)-(W-.05);float ma=length(max(e+.06,0.))-.06;k*=mix(1.,smoothstep(.055,.0,ma),.35+.4*ds);return k;}`},
 {d:0,n:'Noche urbana',m:'baladas de desamor y jazz noir',w:0,z:.1,g:`float bx(vec2 p,vec2 c,vec2 b){vec2 d=abs(p-c)-b;return max(d.x,d.y);}
 float sg(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
 float fig(vec2 q){float d=length(vec2(q.x,max(q.y-.6,0.)*1.05)-vec2(clamp(q.x,-.075,.075),0.))-.115;d=max(d,-q.y);d=min(d,bx(q,vec2(0,.77),vec2(.032,.06)));d=min(d,length((q-vec2(0,.87))*vec2(1.15,1.))-.09);d=min(d,bx(q,vec2(0,.935),vec2(.155,.011)));return min(d,bx(q,vec2(0,.985),vec2(.088-.25*max(q.y-.97,0.),.05)));}
@@ -312,11 +331,11 @@ c+=pal(r*.35+f*.22+T*.07)*pow(.011*(.7+(i<2?1.2*L+1.2*B:i==2?1.8*M+N:1.1*H+.6*J)
 const DEC=[['50s','"Bowlby One"'],['60s','Shrikhand'],['70s','Monoton'],['80s','Audiowide'],['90s','"Rubik Glitch"'],['Hoy','Syne']];
 
 /* ---------- Estado ---------- */
-const DEF={v:3,s:6,baj:100,med:100,agu:100,vel:100,tra:35,hue:0,sym:0,auto:false,flip:false,x:{}};
-let st={...DEF};try{const o=JSON.parse(localStorage.getItem('luces')||'null');if(o){if(!o.v)o.s+=4;else if(o.v===2&&o.s>3)o.s+=2;st={...DEF,...o,v:3}}}catch{}
-if(!SC[st.s])st.s=6;
+const DEF={v:3,s:7,baj:100,med:100,agu:100,vel:100,tra:35,hue:0,sym:0,auto:false,flip:false,x:{}};
+let st={...DEF};try{const o=JSON.parse(localStorage.getItem('luces')||'null');if(o){if(!o.v)o.s+=4;else if(o.v===2&&o.s>3)o.s+=2;if(o.v===3&&!o.n&&o.s>1||o.v<3&&o.s>1||!o.v&&o.s>1)o.s++;st={...DEF,...o,v:3};const x=SC.findIndex(e=>e.n===o.n);if(x>=0)st.s=x}}catch{}
+if(!SC[st.s])st.s=7;
 const val=(i,k,d)=>st.x?.[SC[i].n]?.[k]??d;
-const save=()=>{try{localStorage.setItem('luces',JSON.stringify(st))}catch{}};
+const save=()=>{st.n=SC[st.s].n;try{localStorage.setItem('luces',JSON.stringify(st))}catch{}};
 const say=t=>$('msg').textContent=t;
 
 /* ---------- Oído: niveles, golpes y tempo ---------- */
@@ -449,7 +468,7 @@ const TI={neg:[.035,.032,.04],bla:[.95,.93,.87],pla:[.66,.68,.70],ama:[.97,.77,.
 const TIN=[['neg','Negro',3],['bla','Blanco',2],['pla','Plata',1],['ama','Amarillo',1],['tur','Turquesa',1],['roj','Rojo',1],['azu','Azul',1],['nar','Naranja',1],['ros','Rosa',1],['ver','Verde',1]],TDEF=['neg','bla','pla','ama','tur'];
 const FON=[['#d6c4a1','Lienzo crudo'],['#f3efe6','Blanco'],['#8b8a86','Gris'],['#141316','Negro'],['#15213f','Azul noche'],['#0f5257','Verde azulado'],['#8e2a1c','Teja'],['#d39a2a','Mostaza'],['#3b1d6e','Morado']];
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),css=c=>`rgb(${c.map(v=>v*255|0)})`;
-const tintas=i=>{const a=val(i,'col',TDEF).filter(k=>TI[k]);return a.length?a:TDEF};
+const tintas=i=>{const d=SC[i].tdef||TDEF,a=val(i,'col',d).filter(k=>TI[k]);return a.length?a:d};
 // base: respeta el peso de cada tinta (manda el negro); si no, todas por igual
 const tinta=(z,base)=>{const a=z.pal;if(!base)return TI[pick(a)];const w=a.map(k=>TIN.find(t=>t[0]===k)[2]);let n=rnd(w.reduce((x,y)=>x+y));for(let i=0;i<a.length;i++)if((n-=w[i])<0)return TI[a[i]];return TI[a[0]]};
 let pp,vj,atl,pvao,pbuf,pdat=new Float32Array(13*4096),lz={};
@@ -457,15 +476,16 @@ function lienzo(m){const ar=cv.clientWidth/Math.max(1,cv.clientHeight);let z=lz[
  const v=z,N=SC.find(s=>s.mano===m).capas||1,M=1.14,ps=ar>1?[ar*M,M]:[M,M/ar],k=1500/Math.max(...ps),w=ps[0]*k|0,h=ps[1]*k|0;
  const nuevo=()=>{const tx=[0,1].map(()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t});
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);tx.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);return{tx,f,q:[],ed:0}},b=Array.from({length:N},nuevo);
- z=lz[m]={ar,tmp:N>1?nuevo():null,vida:35,ps,w,h,b,cp:0,N,gr:1,ca:1,fue:1,cho:1,L:0,pt:[],ma:[],esp:[],hum:[],pal:tintas(SC.findIndex(s=>s.mano===m)),ve:0,n:0};
+ z=lz[m]={ar,tmp:N>1?nuevo():null,vida:35,ps,w,h,b,cp:0,N,gr:1,ca:1,fue:1,cho:1,L:0,pt:[],ma:[],esp:[],hum:[],i:SC.findIndex(s=>s.mano===m),pal:tintas(SC.findIndex(s=>s.mano===m)),ve:0,n:0};
  // Al girar la pantalla se conserva lo pintado, recortado al nuevo formato
  if(v){const a=Math.max(ps[0]/v.ps[0],ps[1]/v.ps[1]),w2=ps[0]/v.ps[0]/a*v.w/2,h2=ps[1]/v.ps[1]/a*v.h/2,A=gl.createFramebuffer(),D=gl.createFramebuffer();gl.bindFramebuffer(gl.READ_FRAMEBUFFER,A);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,D);
   b.forEach((c,j)=>{for(const i of[0,1]){gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,v.b[j].tx[i],0);gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.tx[i],0);gl.blitFramebuffer(v.w/2-w2|0,v.h/2-h2|0,v.w/2+w2|0,v.h/2+h2|0,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.LINEAR)}});
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(A);gl.deleteFramebuffer(D);[...v.b,v.tmp].forEach(c=>{if(!c)return;c.tx.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(c.f)});return z}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(A);gl.deleteFramebuffer(D);z.ob=v.ob;z.sa=v.sa;z.fr=0;z.k=v.k;z.lc=v.lc;[...v.b,v.tmp].forEach(c=>{if(!c)return;c.tx.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(c.f)});return z}
  blanco(z);
  // Arranca con la obra ya empezada
- for(let i=0;i<(m==='goteo'?400:46);i++){const e=[],q=m==='goteo'?13:5;if(i%q===0)e.push(['B',rnd(.5,1)]);if(i%(q-1)===1)e.push(['N',1]);if(i%(m==='goteo'?9:3)===2)e.push(['J',1]);if(i%q===0)z.L=rnd(.25,.95);MANO[m](z,1/30,e,.6,.6);if(i%40===39)flush(z)}flush(z);return z}
+ for(let i=0;i<(m==='goteo'?400:m==='cine'?30:46);i++){const e=[],q=m==='goteo'?13:5;if(i%q===0)e.push(['B',rnd(.5,1)]);if(i%(q-1)===1)e.push(['N',1]);if(i%(m==='goteo'?9:3)===2)e.push(['J',1]);if(i%q===0)z.L=rnd(.25,.95);MANO[m](z,1/30,e,.6,.6);if(i%40===39)flush(z)}flush(z);return z}
 // En los estilos por capas el fondo es transparente; en el resto, tela
+const goma=(z,c,al)=>dibuja(z,c,[0,0,0,0,0,0,0,0,0,al,5,0,0],true);
 function velo(z,al){if(z.N<2){z.cp=0;put(z,5,[0,0,0],[0,0,0],TI.cru,al);return}flush(z);for(const c of z.b)dibuja(z,c,[0,0,0,0,0,0,0,0,0,al,5,0,0],true)}
 function blanco(z){for(const c of z.b)c.q.length=0;velo(z,1);flush(z)}
 function put(z,k,a,b,c,al=1,metal=0,sd=rnd()){const g=k===0||k===4?z.gr:1;z.b[z.cp].q.push(a[0],a[1],a[2]*g,b[0],b[1],b[2]*g,c[0],c[1],c[2],al,k,sd,metal)}
@@ -483,6 +503,40 @@ function gota(z,x,y,a,v,o){z.pt.push({x,y,a,v,cp:z.cp,w:0,dr:0,r:.008,l:.5,t:0,k
 function vuela(z,dt){z.pt=z.pt.filter(g=>{z.cp=g.cp;const n=Math.max(1,Math.ceil(g.v*dt/.05));for(let i=0;i<n;i++){const h=dt/n,x=g.x,y=g.y,q=1-g.t/g.l,r0=g.r*(g.k||g.cae?1:Math.sqrt(Math.max(q,.05)));g.t+=h;if(g.tw)g.w+=gau()*g.tw*Math.sqrt(h)*2;g.a+=g.w*h;g.v*=Math.exp(-g.dr*h);g.x+=Math.cos(g.a)*g.v*h;g.y+=Math.sin(g.a)*g.v*h;
   const r1=g.r*(g.k||g.cae?1:Math.sqrt(Math.max(1-g.t/g.l,.05)));put(z,g.k,[x,y,r0],[g.x,g.y,r1],g.c,g.al,g.c===TI.pla?1:g.mt||0);if(g.t>=g.l){if(z.cho&&g.gota&&!g.tw&&Math.sin(g.a)<-.9&&(g.n||0)<5&&g.y>-z.ps[1]){z.hum.push({x:g.x,y:g.y,r:g.r,c:g.c,cp:g.cp,mt:g.mt,n:g.n||0});if(z.hum.length>14)z.hum.shift()}if(g.gota)put(z,0,[g.x,g.y,g.r*(g.cae?1.06:1.25)],[g.x,g.y-.002,g.r*(g.cae?1.04:1.2)],g.c,1,g.mt||0);return false}}return true})}
 const MANO={
+ // Cine sin cámara. Todo se vuelve a dibujar en cada fotograma, con pulso distinto.
+ // Graves: pintura y salto del muelle. Medios: signos y vibración. Agudos: puntos y rayitas sueltas.
+ cine(z,dt,ev){const V=(k,d)=>val(z.i,k,d),[X,Y]=z.ps.map(v=>v/1.14),te=V('tem',45)/100,cad=V('cad',12);z.ob||(z.ob=[],z.fr=0,z.k=0,z.sa={x:0,y:-.3,x0:0,y0:-.3,t:1,ap:0,c:tinta(z)},z.lc=[]);
+  const lv=[au.L*g1(0),au.M*g1(1),au.H*g1(2)],nace=(tipo,x,y,g,vida,o)=>z.ob.push({tipo,x,y,g,vida,t:0,a:rnd(6.3),va:gau()*.35,vx:gau()*.03,vy:gau()*.03,c:tinta(z),sd:rnd(99),...o});
+  for(const[k,s]of ev){const x=rnd(-X,X)*.88,y=rnd(-Y,Y)*.85;
+   if(k==='B'){const n=V('pin',100)/100;for(let i=0;i<Math.floor(n+rnd());i++){const v=rnd()<.6,c=tinta(z),w=rnd(.07,.2)*(.6+.6*s);z.cp=0;if(rnd()<.35)put(z,4,[x,y,w*1.5/z.gr],[x,y,w/z.gr],c,.95);else{const L=rnd(.5,1.5),a=v?-Math.PI/2+gau()*.12:gau()*.5,u=x-Math.cos(a)*L*.5,e=y-Math.sin(a)*L*.5;gota(z,u,e,a,L*5,{k:3,r:w,l:.22,dr:.5,w:gau()*.6,c,al:.92})}}
+    const q=z.sa;q.x0=q.px??q.x;q.y0=q.py??q.y;q.x=Math.max(-X*.8,Math.min(X*.8,q.x0+rnd(.25,.7)*pick([-1,1])*(Math.abs(q.x0)>X*.5?-Math.sign(q.x0)*Math.sign(1):1)));if(Math.abs(q.x0)>X*.5)q.x=q.x0-Math.sign(q.x0)*rnd(.3,.8);q.y=rnd(-Y*.7,Y*.25);q.t=0;q.h=.25+.5*s;if(rnd()<.3)q.c=tinta(z)}
+   if(k==='N'){for(let i=0;i<Math.floor(V('sig',100)/100+rnd());i++)nace(pick(['espiral','zigzag','rayos','lazo','peine','escalera','onda','tri','nido','cometa']),i?rnd(-X,X)*.88:x,i?rnd(-Y,Y)*.85:y,rnd(.09,.24)*(.6+.6*s),rnd(7,15)|0)}
+   if(k==='J'){const n=Math.round(rnd(4,10)*Math.min(1.6,V('sig',100)/100)),a=rnd(6.3),fila=rnd()<.5,c=tinta(z);for(let i=0;i<n;i++){const d=fila?i*.055:0;nace(rnd()<.6?'punto':'raya',x+Math.cos(a)*d+(fila?0:gau()*.3),y+Math.sin(a)*d+(fila?0:gau()*.3),rnd(.008,.022),rnd(2,6)|0,{t:-(fila?i>>1:0),a:fila?a+1.57:rnd(6.3),va:0,c:fila?c:tinta(z)})}}}
+  vuela(z,dt);z.sa.t=Math.min(1,z.sa.t+dt*2.6);z.fr+=dt*cad;if(z.fr<1){flush(z);return}z.fr=Math.min(z.fr-1,1);z.k++;
+  // --- nuevo fotograma
+  flush(z);goma(z,z.b[1],1-V('per',45)/100*.92);goma(z,z.b[0],Math.min(.5,.6/cad));z.cp=1;
+  const linea=(pts,r,c,f=1)=>{const j=()=>gau()*.011*te*f;let[x0,y0]=pts[0];x0+=j();y0+=j();for(let i=1;i<pts.length;i++){const x=pts[i][0]+j(),y=pts[i][1]+j(),q=r*(1+gau()*.5*te);put(z,0,[x0,y0,q],[x,y,q],c);x0=x;y0=y}};
+  // líneas que vibran como cuerdas, cada una con su nota
+  const n=V('lin',6),hz=(au.cnt>>5)%3===1,A=hz?X:Y,Q=hz?Y:X;while(z.lc.length<n)z.lc.push({c:tinta(z),f:rnd(2,7),p:rnd(6.3),d:rnd(-1,1)});z.lc.length=n;
+  z.lc.forEach((l,i)=>{if(!z.pal.some(k=>TI[k]===l.c)||rnd()<.004)l.c=tinta(z);const e=Math.min(1,F[2+Math.round(i*12/Math.max(1,n))]*(i*12/Math.max(1,n)<3?g1(0):i*12/Math.max(1,n)<9?g1(1):g1(2))/100*100||0);l.e=Math.max(e,(l.e||0)*.72);l.p+=.9+.2*i;const b=((i+.5)/n*2-1)*Q*(.62+.3*Math.sin(z.k*.011))+(Math.sin(z.k*.017+i*2.3)+Math.sin(z.k*.007+i*4.1))*.17*Math.min(1,6/n),P=[],in_=Math.sin(z.k*.013+i*1.9)*.09;let ru=0;
+   for(let k=0;k<=72;k++){ru=ru*.8+gau()*.006*te;const u=k/36-1,w=Math.cos(u*1.5708)*l.e*.2*Math.sin(u*l.f*3+l.p)*(1+.4*Math.sin(u*17+l.p*2)),a=u*A*1.08;P.push(hz?[a,b+w+ru+in_*u]:[b+w+ru+in_*u,a])}linea(P,(.0028+.0065*l.e)*(.7+.6*Math.abs(Math.sin(i*2.7+1))),l.c,.25)});
+  // signos: se dibujan en unos pocos fotogramas, viven un momento y desaparecen
+  z.ob=z.ob.filter(o=>{o.t++;if(o.t<=0)return true;if(o.t>o.vida)return false;o.x+=o.vx;o.y+=o.vy;o.a+=o.va*.5;const h=Math.min(1,o.t/3),q=(o.t>o.vida-3?(o.vida-o.t+1)/3:1),g=o.g*(.75+.25*h),ca=Math.cos(o.a),sa=Math.sin(o.a),m=(x,y)=>[o.x+(x*ca-y*sa)*g,o.y+(x*sa+y*ca)*g],R=.0058*q+.0015,cv=(N,f)=>{const P=[];for(let i=0;i<=N*h;i++)P.push(m(...f(i/N)));if(P.length>1)linea(P,R,o.c)},S=o.sd;
+   if(o.tipo==='punto')put(z,0,[o.x,o.y,o.g*q/Math.sqrt(z.gr)],[o.x+.002,o.y,o.g*q*.9/Math.sqrt(z.gr)],o.c);
+   else if(o.tipo==='raya'){const l=o.g*2.2;put(z,0,[o.x-ca*l,o.y-sa*l,.004],[o.x+ca*l,o.y+sa*l,.0055],o.c)}
+   else if(o.tipo==='espiral')cv(34,t=>{const a=t*13+S;return[Math.cos(a)*t,Math.sin(a)*t]});
+   else if(o.tipo==='zigzag')cv(9,t=>[t*2-1,(Math.round(t*9)%2?.45:-.45)*(1-.5*t)]);
+   else if(o.tipo==='lazo')cv(30,t=>[Math.sin(t*6.28*(2+(S|0)%2)+S)*.9,Math.sin(t*6.28*3)*.75]);
+   else if(o.tipo==='onda')cv(26,t=>[t*2.6-1.3,Math.sin(t*15+z.k*.8)*.34*Math.sin(t*3.14)]);
+   else if(o.tipo==='nido')cv(40,t=>{const a=t*31+S;return[Math.cos(a)*(.75+.25*Math.sin(a*.37+S)),Math.sin(a*1.03)*(.6+.3*Math.cos(a*.23))]});
+   else if(o.tipo==='tri')for(const e of[1,.55])cv(3,t=>{const a=Math.round(t*3)*2.094+1.57;return[Math.cos(a)*e,Math.sin(a)*e]});
+   else if(o.tipo==='rayos')for(let i=0,N=7+(S|0)%6;i<N;i++){const a=i/N*6.28;linea([m(Math.cos(a)*(.25+.3*(1-h)),Math.sin(a)*(.25+.3*(1-h))),m(Math.cos(a)*h*(.7+.3*((i*7)%3)/2),Math.sin(a)*h*(.7+.3*((i*7)%3)/2))],R,o.c)}
+   else if(o.tipo==='peine'){linea([m(-1,0),m(1,0)],R,o.c);for(let i=0;i<8*h;i++)linea([m(-.9+i*.257,0),m(-.9+i*.257,.35+.4*Math.abs(Math.sin(i*1.7+S)))],R*.85,o.c)}
+   else if(o.tipo==='escalera'){linea([m(-1,.25),m(1,.32)],R,o.c);linea([m(-1,-.25),m(1,-.32)],R,o.c);for(let i=0;i<7*h;i++)linea([m(-.85+i*.28,.26),m(-.85+i*.28,-.26)],R*.85,o.c)}
+   else if(o.tipo==='cometa'){put(z,0,[o.x,o.y,o.g*.2/z.gr],[o.x+.003,o.y,o.g*.19/z.gr],o.c);for(let i=-2;i<3;i++)linea([m(-.3,i*.09),m(-.6-h*(.7-.12*Math.abs(i)),i*.24)],R*.8,o.c)}return true});
+  // muelle que salta de golpe en golpe
+  if(V('mue',1)){const q=z.sa,t=q.t,e=t<1?4*t*(1-t):0;q.px=q.x0+(q.x-q.x0)*t;q.py=q.y0+(q.y-q.y0)*t+e*(q.h||.4);const est=t<1?.8+.9*Math.abs(1-2*t):1-.35*lv[0]+.1*Math.sin(z.k*.9),al=.3*est,an=.095/Math.sqrt(est),inc=(q.x-q.x0)*(1-2*t)*.5*(t<1?1:0),P=[];for(let i=0;i<=52;i++){const u=i/52,a=u*6.28*5.5;P.push([q.px+Math.cos(a)*an*(1-.35*u)+inc*(u-.5)*al*2,q.py+(u-.5)*al*2+Math.sin(a)*.026])}if(!z.pal.some(k=>TI[k]===q.c))q.c=tinta(z);linea(P,.0062,q.c)}
+  flush(z);z.bs=z.bs||new Float32Array(48);z.bs.copyWithin(1,0);z.bs[0]=Math.min(1,(lv[0]*.5+lv[1]*.35+lv[2]*.3)*(.75+.5*rnd()))},
  // Graves: manchas lanzadas. Medios: latigazos. Agudos: salpicadura fina. Notas sostenidas: el hilo que no se corta.
  goteo(z,dt,ev,mid,act){const[X,Y]=z.ps;
   const nh=Math.max(1,Math.round(6*z.ca));z.ma.length=Math.min(z.ma.length,nh);while(z.ma.length<nh){z.ma.push({cp:z.ma.length%3,x:rnd(-X,X)*.7,y:rnd(-Y,Y)*.7,a:rnd(6.3),w:3,c:tinta(z,1),g:rnd(.5,1.5),p:0})}
@@ -552,7 +606,7 @@ function campos(i,dt,ev){const s=SC[i],z=cam,dur=val(i,'dec',6),n=val(i,'mas',3)
  for(let j=0;j<4;j++){z.p[j]*=Math.exp(-dt*3/dur);const g=gol[j]||(niv[j]>(j<3?.62:.3)?niv[j]:0);if(g>.05&&z.p[j]<.2)z.p[j]=Math.min(1,.5+.55*g);
   z.a[j]+=(z.p[j]-z.a[j])*(1-Math.exp(-dt*(z.p[j]>z.a[j]?5:8)));z.b[j]+=(z.a[j]-z.b[j])*(1-Math.exp(-dt/(z.a[j]>z.b[j]?.7:.25+dur*.16)))}}let Y=2;
 function pinta(dt){const G={B:0,N:1,J:2},e=dt?evs.splice(0).filter(([k])=>g1(G[k])>0).map(([k,v])=>[k,Math.min(1.4,v*g1(G[k]))]):[];
- for(const i of mix<1&&prev>=0?[prev,cur]:[cur]){if(SC[i].masas)campos(i,dt,e);const m=SC[i].mano;if(!m)continue;const z=lienzo(m);z.gr=val(i,'gro',100)/100;z.ca=val(i,'can',100)/100;z.vida=val(i,'dur',35);z.fue=val(i,'fue',1);{const p=tintas(i);if(p.join()!==z.pal.join()){z.pal=p;for(const h of z.ma)if(!p.some(k=>TI[k]===h.c))h.c=tinta(z,1)}}z.cho=val(i,'cho',1);z.L=au.L*g1(0);if(z.bor>0&&dt){z.bor-=dt;evs.length=0;velo(z,.22);flush(z);if(z.bor<=0)blanco(z);continue}if(dt){MANO[m](z,Math.min(dt,.05),e,au.M*g1(1),au.E*Math.min(1,g1(1)));flush(z)}}}
+ for(const i of mix<1&&prev>=0?[prev,cur]:[cur]){if(SC[i].masas)campos(i,dt,e);const m=SC[i].mano;if(!m)continue;const z=lienzo(m);z.i=i;z.gr=val(i,'gro',100)/100;z.ca=val(i,'can',100)/100;z.vida=val(i,'dur',35);z.fue=val(i,'fue',1);{const p=tintas(i);if(p.join()!==z.pal.join()){z.pal=p;for(const h of z.ma)if(!p.some(k=>TI[k]===h.c))h.c=tinta(z,1)}}z.cho=val(i,'cho',1);z.L=au.L*g1(0);if(z.bor>0&&dt){z.bor-=dt;evs.length=0;velo(z,.22);flush(z);if(z.bor<=0)blanco(z);continue}if(dt){MANO[m](z,Math.min(dt,.05),e,au.M*g1(1),au.E*Math.min(1,g1(1)));flush(z)}}}
 let P=[],post,copy,fb=[],W=0,H=0,q=.6,cur=st.s,prev=-1,mix=1,T=20,Cn=0,lt=0,slow=0,fast=0;
 function init(){P=[];fb=[];W=0;post=prog(POST);copy=prog(COPY);vao=gl.createVertexArray();gl.bindVertexArray(vao);initLienzo()}
 let recien=false; // tras cambiar de tamaño no hay fotograma anterior con el que hacer la estela
@@ -564,9 +618,9 @@ const g1=i=>st[['baj','med','agu'][i]]/100;
 function scene(i,a,B){const g=P[i]||=prog(HEAD+`#define GZ float(${SC[i].z??1})\n#define GW float(${SC[i].w??1})\n#define GH float(${SC[i].h??0})\n`+SC[i].g+TAIL),u=g.u;gl.useProgram(g.p);gl.uniform2f(u.R,W,H);
  for(const[k,v]of[['T',T],['B',B],['C',Cn],['L',au.L*g1(0)],['M',au.M*g1(1)],['H',au.H*g1(2)],['N',au.N*g1(1)],['J',au.J*g1(2)],['Q',au.q%997],['E',au.E],['S',st.sym],['A',a],['X',st.hue*Math.PI/180]])if(u[k])gl.uniform1f(u[k],v);
  if(u.V)gl.uniform3f(u.V,...sl.map((v,i)=>v*g1(i)));if(u.Y)gl.uniform1f(u.Y,Y);
- if(u.PH){const z=lienzo(SC[i].mano);gl.uniform2f(u.PS,...z.ps);z.b.forEach((c,n)=>['PC','PH'].forEach((k,j)=>{gl.activeTexture(gl.TEXTURE2+n*2+j);gl.bindTexture(gl.TEXTURE_2D,c.tx[j]);const q=u[k+(n||'')];if(q)gl.uniform1i(q,2+n*2+j)}));}
- if(u.G)gl.uniform1f(u.G,gen);if(u.Co){if(!cam.co)campos(i,0,[]);gl.uniform3fv(u.Co,cam.co.flat());gl.uniform4fv(u.Hs,cam.hs);gl.uniform4fv(u.Ea,cam.a);gl.uniform4fv(u.Eb,cam.b)}if(u.Fo)gl.uniform3f(u.Fo,...hex(val(i,'fon',FON[0][0])));
- gl.uniform1f(u.Zm,val(i,'zoom',SC[i].zoom??1));if(u.U){const a=[...SC[i].aj||[],...SC[i].gr||[]].map(c=>val(i,c.k,c.d));while(a.length<8)a.push(0);gl.uniform1fv(u.U,a)}
+ if(u.PC){const z=lienzo(SC[i].mano);gl.uniform2f(u.PS,...z.ps);z.b.forEach((c,n)=>['PC','PH'].forEach((k,j)=>{gl.activeTexture(gl.TEXTURE2+n*2+j);gl.bindTexture(gl.TEXTURE_2D,c.tx[j]);const q=u[k+(n||'')];if(q)gl.uniform1i(q,2+n*2+j)}));}
+ if(u.G)gl.uniform1f(u.G,gen);if(u.Co){if(!cam.co)campos(i,0,[]);gl.uniform3fv(u.Co,cam.co.flat());gl.uniform4fv(u.Hs,cam.hs);gl.uniform4fv(u.Ea,cam.a);gl.uniform4fv(u.Eb,cam.b)}if(u.Bs)gl.uniform1fv(u.Bs,lienzo('cine').bs||new Float32Array(48));if(u.Fo)gl.uniform3f(u.Fo,...hex(val(i,'fon',SC[i].fdef||FON[0][0])));
+ gl.uniform1f(u.Zm,val(i,'zoom',SC[i].zoom??1));if(u.U){const a=[...SC[i].aj||[],...SC[i].gr||[],...SC[i].op||[]].map(c=>val(i,c.k,c.d));while(a.length<12)a.push(0);gl.uniform1fv(u.U,a)}
  if(u.F)gl.uniform1fv(u.F,F.map((v,i)=>v*g1(i<5?0:i<11?1:2)));gl.drawArrays(gl.TRIANGLES,0,3)}
 function frame(t){requestAnimationFrame(frame);if(gl.isContextLost())return;const raw=(t-lt)/1000,real=Math.min(.1,raw||.016),dt=paused?0:real;lt=t;
  // Baja o sube la resolución para mantener la fluidez
@@ -594,32 +648,32 @@ for(const k in RG)$(k).oninput=e=>{st[k]=+e.target.value;save();ui()};
 let pcur=-1;
 // Mandos propios del estilo elegido; solo se rehacen al cambiar de estilo
 // Combinaciones: las de serie (com) y las que guarda la persona (st.c), por estilo
-const def=(s,k)=>k==='cs'?s.com[0].v.cs:k==='col'?TDEF:k==='fon'?FON[0][0]:k==='zoom'?s.zoom??1:[...s.aj||[],...s.gr||[]].find(c=>c.k===k)?.d;
+const def=(s,k)=>k==='cs'?s.com[0].v.cs:k==='col'?s.tdef||TDEF:k==='fon'?s.fdef||FON[0][0]:k==='zoom'?s.zoom??1:[...s.aj||[],...s.gr||[],...s.op||[]].find(c=>c.k===k)?.d;
 const todas=()=>[...SC[cur].com||[],...st.c?.[SC[cur].n]||[]];
 const usada=c=>Object.entries(c.v).every(([k,v])=>{const a=val(cur,k,def(SC[cur],k));return k==='cs'?v.join()===a.join():Array.isArray(v)?[...v].sort().join()===[...a].sort().join():v===a});
 function aplica(c){const n=SC[cur].n;st.x={...st.x,[n]:{...st.x?.[n],...c.v}};save();propios()}
-function guarda(nom){const s=SC[cur],v={zoom:val(cur,'zoom',s.zoom??1)};for(const c of[...s.aj||[],...s.gr||[]])v[c.k]=val(cur,c.k,c.d);if(s.tintas){v.col=tintas(cur);v.fon=val(cur,'fon',FON[0][0])}if(s.masas)v.cs=val(cur,'cs',s.com[0].v.cs);
+function guarda(nom){const s=SC[cur],v={zoom:val(cur,'zoom',s.zoom??1)};for(const c of[...s.aj||[],...s.gr||[],...s.op||[]])v[c.k]=val(cur,c.k,c.d);if(s.tintas){v.col=tintas(cur);v.fon=val(cur,'fon',s.fdef||FON[0][0])}if(s.masas)v.cs=val(cur,'cs',s.com[0].v.cs);
  st.c={...st.c,[s.n]:[...(st.c?.[s.n]||[]).filter(c=>c.n!==nom),{n:nom,v}]};save();propios()}
 function combos(){const s=SC[cur],b=$('cb'),li=todas(),u=li.filter(usada).pop();$('b-c').hidden=!li.length;$('b-c').textContent=u?u.n:'Combinación';if(!b)return;b.replaceChildren(...li.map(c=>{const g=document.createElement('span');g.className='com';const x=document.createElement('button');x.textContent=c.n;x.setAttribute('aria-pressed',c===u);x.onclick=()=>aplica(c);g.append(x);
   if(!s.com?.includes(c)){const q=document.createElement('button');q.textContent='×';q.setAttribute('aria-label','Borrar '+c.n);let seguro=0;q.onclick=()=>{if(!seguro){seguro=1;q.textContent='¿Borrar?';setTimeout(()=>{seguro=0;q.textContent='×'},2500);return}st.c={...st.c,[s.n]:st.c[s.n].filter(k=>k!==c)};save();propios()};g.append(q)}return g}))}
 function propios(){const s=SC[cur];if(pcur!==cur){pcur=cur;$('pt').textContent='Ajustes de '+s.n;
-  $('pc').innerHTML=(s.aj?`<h3>Combinaciones</h3><div class="row" id="cb"></div><button id="c-g">Guardar la combinación actual</button><form class="row" id="c-f" hidden><input type="text" id="c-n" maxlength="24" placeholder="Nombre" aria-label="Nombre de la combinación" autocomplete="off"><button id="c-s">Guardar</button><button type="button" id="c-x">Cancelar</button></form>`:'')+(s.aj||[]).map(c=>`<label for="x-${c.k}">${c.n}<output></output><input type="range" id="x-${c.k}" min="${c.min??0}" max="${c.max??100}">${c.a?`<small>${c.a}</small><small>${c.b}</small>`:''}</label>`).join('')+(s.tintas?`<h3>Colores de la pintura <span id="x-n"></span></h3><div class="row mu">${TIN.map(t=>`<button id="t-${t[0]}" aria-label="${t[1]}" title="${t[1]}" style="--k:${css(TI[t[0]])}"></button>`).join('')}</div><h3>Color del fondo</h3><div class="row mu">${FON.map((f,i)=>`<button id="f-${i}" aria-label="${f[1]}" title="${f[1]}" style="--k:${f[0]}"></button>`).join('')}<label class="otro" for="x-fon">Otro<input type="color" id="x-fon"></label></div>`:'')+(s.masas?`<h3>Colores</h3><div class="row">${['Fondo','Graves','Medios','Agudos','Todo'].map((n,i)=>`<label class="otro" for="m-c${i}" id="m-l${i}">${n}<input type="color" id="m-c${i}"></label>`).join('')}</div>`:'')+`<h3>Con los graves</h3><div class="row">${[{k:'zoom',n:'Acercamiento'},...s.gr||[]].map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`+(s.aj?`<button id="x-0">Restablecer ${s.n}</button>`:'');
+  $('pc').innerHTML=(s.aj?`<h3>Combinaciones</h3><div class="row" id="cb"></div><button id="c-g">Guardar la combinación actual</button><form class="row" id="c-f" hidden><input type="text" id="c-n" maxlength="24" placeholder="Nombre" aria-label="Nombre de la combinación" autocomplete="off"><button id="c-s">Guardar</button><button type="button" id="c-x">Cancelar</button></form>`:'')+(s.aj||[]).map(c=>`<label for="x-${c.k}">${c.n}<output></output><input type="range" id="x-${c.k}" min="${c.min??0}" max="${c.max??100}">${c.a?`<small>${c.a}</small><small>${c.b}</small>`:''}</label>`).join('')+(s.tintas?`<h3>Colores de la pintura <span id="x-n"></span></h3><div class="row mu">${TIN.map(t=>`<button id="t-${t[0]}" aria-label="${t[1]}" title="${t[1]}" style="--k:${css(TI[t[0]])}"></button>`).join('')}</div><h3>Color del fondo</h3><div class="row mu">${FON.map((f,i)=>`<button id="f-${i}" aria-label="${f[1]}" title="${f[1]}" style="--k:${f[0]}"></button>`).join('')}<label class="otro" for="x-fon">Otro<input type="color" id="x-fon"></label></div>`:'')+(s.masas?`<h3>Colores</h3><div class="row">${['Fondo','Graves','Medios','Agudos','Todo'].map((n,i)=>`<label class="otro" for="m-c${i}" id="m-l${i}">${n}<input type="color" id="m-c${i}"></label>`).join('')}</div>`:'')+`<h3>Con los graves</h3><div class="row">${[{k:'zoom',n:'Acercamiento'},...s.gr||[]].map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`+(s.op?`<h3>Opciones</h3><div class="row">${s.op.map(c=>`<button id="x-${c.k}">${c.n}</button>`).join('')}</div>`:'')+(s.aj?`<button id="x-0">Restablecer ${s.n}</button>`:'');
   const pon=(k,v)=>{st.x={...st.x,[s.n]:{...st.x?.[s.n],[k]:v}};save();propios()};
   if(s.aj){const ver=v=>{$('c-f').hidden=!v;$('c-g').hidden=v;if(v){$('c-n').value='';$('c-n').focus()}};$('c-g').onclick=()=>ver(true);$('c-x').onclick=()=>ver(false);$('c-f').onsubmit=e=>{e.preventDefault();const n=$('c-n').value.trim();if(!n)return $('c-n').focus();if((s.com||[]).some(c=>c.n.toLowerCase()===n.toLowerCase())){$('c-n').value='';$('c-n').placeholder='Ese nombre ya existe';return}guarda(n);ver(false)}}
   for(const c of s.aj||[])$('x-'+c.k).oninput=e=>pon(c.k,+e.target.value);
-  for(const c of[{k:'zoom',d:s.zoom??1},...s.gr||[]])$('x-'+c.k).onclick=()=>pon(c.k,val(cur,c.k,c.d)?0:1);
+  for(const c of[{k:'zoom',d:s.zoom??1},...s.gr||[],...s.op||[]])$('x-'+c.k).onclick=()=>pon(c.k,val(cur,c.k,c.d)?0:1);
   if(s.tintas){for(const t of TIN)$('t-'+t[0]).onclick=()=>{const a=tintas(cur),n=a.includes(t[0])?a.filter(k=>k!==t[0]):[...a,t[0]];if(n.length)pon('col',n)};FON.forEach((f,i)=>$('f-'+i).onclick=()=>pon('fon',f[0]));$('x-fon').oninput=e=>pon('fon',e.target.value)}
   if(s.masas)for(let i=0;i<5;i++)$('m-c'+i).oninput=e=>{const c=[...val(cur,'cs',s.com[0].v.cs)];c[i]=e.target.value;pon('cs',c)};
   if(s.aj)$('x-0').onclick=()=>{st.x={...st.x,[s.n]:{}};save();propios()}}
  for(const c of s.aj||[]){const v=val(cur,c.k,c.d);$('x-'+c.k).value=v;$('x-'+c.k).parentNode.querySelector('output').textContent=c.f?c.f(v):v+' %'}
  if(s.masas){const c=val(cur,'cs',s.com[0].v.cs),n=val(cur,'mas',3);for(let i=0;i<5;i++){$('m-c'+i).value=c[i];$('m-l'+i).hidden=i>n}}
- if(s.tintas){const a=tintas(cur),f=val(cur,'fon',FON[0][0]);for(const t of TIN)$('t-'+t[0]).setAttribute('aria-pressed',a.includes(t[0]));$('x-n').textContent='('+a.length+')';FON.forEach((q,i)=>$('f-'+i).setAttribute('aria-pressed',q[0]===f));$('x-fon').value=f;$('x-fon').parentNode.classList.toggle('si',!FON.some(q=>q[0]===f))}
- for(const c of[{k:'zoom',d:s.zoom??1},...s.gr||[]])$('x-'+c.k).setAttribute('aria-pressed',!!val(cur,c.k,c.d));combos()}
-function ui(){propios();$('b-l').hidden=!SC[cur].mano;const d=SC[cur].d;$('para').textContent=SC[cur].m?'Para '+SC[cur].m+'.':'';$('para').hidden=!SC[cur].m;$('lim').hidden=!SC[cur].mano;DEC.forEach((_,i)=>$('d-'+i).setAttribute('aria-pressed',i===d));SC.forEach((s,i)=>{$('s-'+i).hidden=s.d!==d;$('s-'+i).setAttribute('aria-pressed',i===cur)});
+ if(s.tintas){const a=tintas(cur),f=val(cur,'fon',s.fdef||FON[0][0]);for(const t of TIN)$('t-'+t[0]).setAttribute('aria-pressed',a.includes(t[0]));$('x-n').textContent='('+a.length+')';FON.forEach((q,i)=>$('f-'+i).setAttribute('aria-pressed',q[0]===f));$('x-fon').value=f;$('x-fon').parentNode.classList.toggle('si',!FON.some(q=>q[0]===f))}
+ for(const c of[{k:'zoom',d:s.zoom??1},...s.gr||[],...s.op||[]])$('x-'+c.k).setAttribute('aria-pressed',!!val(cur,c.k,c.d));combos()}
+function ui(){propios();$('b-l').hidden=!SC[cur].mano||SC[cur].mano==='cine';const d=SC[cur].d;$('para').textContent=SC[cur].m?'Para '+SC[cur].m+'.':'';$('para').hidden=!SC[cur].m;$('lim').hidden=!SC[cur].mano||SC[cur].mano==='cine';DEC.forEach((_,i)=>$('d-'+i).setAttribute('aria-pressed',i===d));SC.forEach((s,i)=>{$('s-'+i).hidden=s.d!==d;$('s-'+i).setAttribute('aria-pressed',i===cur)});
  for(const k in RG){$(k).value=st[k];$(k).parentNode.querySelector('output').textContent=RG[k](st[k])}$('auto').setAttribute('aria-pressed',st.auto);$('auto').textContent=st.auto?'Cambia solo cada 32 golpes':'Cambiar de estilo solo';$('flip').setAttribute('aria-pressed',st.flip)}
 $('auto').onclick=()=>{st.auto=!st.auto;save();ui()};$('flip').onclick=()=>{st.flip=!st.flip;save();ui()};
 // Deja el lienzo en blanco; la música vuelve a llenarlo
-function limpia(){const m=SC[cur].mano;if(!m||!gl)return;const z=lienzo(m);z.pt=[];z.ma=[];z.esp=[];z.hum=[];z.ve=0;evs.length=0;if(paused)blanco(z);else z.bor=.35;try{navigator.vibrate?.(25)}catch{}}
+function limpia(){const m=SC[cur].mano;if(!m||!gl)return;const z=lienzo(m);z.pt=[];z.ma=[];z.esp=[];z.hum=[];if(z.ob)z.ob=[];z.ve=0;evs.length=0;if(paused)blanco(z);else z.bor=.35;try{navigator.vibrate?.(25)}catch{}}
 $('lim').onclick=limpia;
 $('reset').onclick=()=>{st={...DEF,s:st.s,auto:st.auto,x:st.x};save();ui()};
 let lock;const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};awake();document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();ctx?.resume()}});
@@ -627,7 +681,7 @@ const hide=v=>document.body.classList.toggle('off',v);
 async function project(){hide(true);awake();try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
 $('go').onclick=project;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)hide(false)});
 let x0,y0,larga,hecho,tb;const barra=v=>{clearTimeout(tb);document.body.classList.toggle('ver',v);if(v)tb=setTimeout(()=>barra(false),4500)};
-cv.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;hecho=false;clearTimeout(larga);if(SC[cur].mano)larga=setTimeout(()=>{hecho=true;limpia()},650)};
+cv.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;hecho=false;clearTimeout(larga);if(SC[cur].mano&&SC[cur].mano!=='cine')larga=setTimeout(()=>{hecho=true;limpia()},650)};
 cv.onpointermove=e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>14)clearTimeout(larga)};cv.onpointercancel=()=>clearTimeout(larga);cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerup=e=>{clearTimeout(larga);if(hecho)return;const x=e.clientX-x0,y=e.clientY-y0,b=document.body.classList;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y))next(x<0?1:-1);else if(Math.hypot(x,y)<14){if(b.contains('off'))barra(!b.contains('ver'));else hide(true)}};
 $('b-l').onclick=()=>{limpia();barra(true)};$('b-c').onclick=()=>{const l=todas(),i=l.findLastIndex(usada);aplica(l[(i+1)%l.length]);barra(true)};$('b-m').onclick=()=>{barra(false);hide(false)};cv.style.touchAction='none';

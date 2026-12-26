@@ -108,7 +108,7 @@ details p{margin:0}
   <label for="mae">General<output></output><input type="range" id="mae" min="0" max="150" step="5"></label>
   <label for="der">Movimiento propio, sin música<output></output><input type="range" id="der" min="0" max="200" step="5"></label>
   <label for="sns">Sensibilidad a los golpes<output></output><input type="range" id="sns" min="0" max="100" step="5"><small>Solo los claros</small><small>También los sutiles</small></label>
-  <label for="mez">Golpes o notas largas<output></output><input type="range" id="mez" min="0" max="100" step="5"><small>Batería y ataques</small><small>Notas que se sostienen</small></label>
+  <label for="gon">Golpes o notas largas<output></output><input type="range" id="gon" min="0" max="100" step="5"><small>Batería y ataques</small><small>Notas que se sostienen</small></label>
   <label for="din">Seguir la intensidad de la canción<output></output><input type="range" id="din" min="0" max="100" step="5"></label>
   <label for="ade">Adelanto para pantallas con retraso<output></output><input type="range" id="ade" min="0" max="250" step="10"></label>
   <p class="nota">El adelanto lanza los graves antes de que suenen, cuando el ritmo es claro. Úsalo si la TV sin cable va tarde.</p>
@@ -142,7 +142,7 @@ details p{margin:0}
 {
 const MANDO=(location.hash.match(/^#mando=([a-z0-9]{16,40})$/)||[])[1]||''; // el móvil que ha leído el código: solo mandos, sin imagen
 if(MANDO)document.body.classList.add('mando');
-const VER='2.2',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
+const VER='2.3',$=i=>document.getElementById(i),WEB=/github\.io$|^localhost$/.test(location.hostname);
 /* ---------- Escenas (GLSL) ---------- */
 const HEAD=`#version 300 es
 precision highp float;out vec4 O;
@@ -398,7 +398,7 @@ c+=pal(r*.35+f*.22+T*.07)*pow(.011*(.7+(i<2?1.2*L+1.2*B:i==2?1.8*M+N:1.1*H+.6*J)
 const DEC=[['50s','"Bowlby One"'],['60s','Shrikhand'],['70s','Monoton'],['80s','Audiowide'],['90s','"Rubik Glitch"'],['Hoy','Syne']];
 
 /* ---------- Estado ---------- */
-const DEF={v:3,s:8,baj:100,med:100,agu:100,voz:100,vel:100,tra:35,hue:0,sym:0,sua:3,flip:false,mae:100,der:100,mez:50,din:50,sns:50,ade:0,u0:0,u1:0,u2:0,u3:0,c0:0,c1:0,c2:0,c3:0,mu:[0,0,0,0],so:[0,0,0,0],fun:4,aza:false,esc:null,x:{}};
+const DEF={v:3,s:8,baj:100,med:100,agu:100,voz:100,vel:100,tra:35,hue:0,sym:0,sua:3,flip:false,mae:100,der:100,gon:50,din:50,sns:50,ade:0,u0:0,u1:0,u2:0,u3:0,c0:0,c1:0,c2:0,c3:0,mu:[0,0,0,0],so:[0,0,0,0],fun:4,aza:false,esc:null,x:{}};
 let st={...DEF};try{const o=JSON.parse(localStorage.getItem('luces')||'null');if(o){if(!o.v)o.s+=4;else if(o.v===2&&o.s>3)o.s+=2;if(!o.n&&(o.v===3&&o.s>1||o.v<3&&o.s>1||!o.v&&o.s>1))o.s+=2;st={...DEF,...o,v:3};const x=SC.findIndex(e=>e.n===o.n);if(x>=0)st.s=x}}catch{}
 if(!SC[st.s])st.s=8;
 const val=(i,k,d)=>st.x?.[SC[i].n]?.[k]??d;
@@ -439,7 +439,7 @@ function hear(){const now=performance.now();const dt=Math.min(.25,(now-last)/100
  perfila(dt)}
 if(!MANDO)setInterval(hear,16);
 // Golpes frente a notas, y cuánto manda la intensidad de la canción
-const mezcla=()=>{const z=st.mez/100,d=st.din/100;return{golpe:Math.min(1,2*(1-z)),nota:Math.min(1,2*z),vida:1-d+d*(.3+.8*au.I)}};
+const mezcla=()=>{const z=st.gon/100,d=st.din/100;return{golpe:Math.min(1,2*(1-z)),nota:Math.min(1,2*z),vida:1-d+d*(.3+.8*au.I)}};
 const lleva=()=>au.conf>.33&&!au.hold; // el pulso es fiable: él cuenta los compases
 function oye(m){if(!oido||paused)return;const now=performance.now(),K=mezcla();oido.m=m;oido.t=now;
  for(const[k,f,seco]of m.ev){
@@ -770,7 +770,7 @@ $('sty').innerHTML=SC.map((s,i)=>`<button id="s-${i}">${s.n}</button>`).join('')
 DEC.forEach((_,i)=>$('d-'+i).onclick=()=>{if(SC[cur].d!==i)show(SC.findIndex(s=>s.d===i))});SC.forEach((_,i)=>$('s-'+i).onclick=()=>show(i));
 const apg=v=>v?v+' %':'Apagado',CT=['Bajos','Medios','Agudos','Voz'],CC=['#ff6b2c','#ffd23c','#5fe0d8','#ff8fc0'];
 $('fino').innerHTML=CT.map((n,i)=>`<label for="u${i}" style="--c:${CC[i]}">${n}: umbral<output></output><input type="range" id="u${i}" min="0" max="90" step="5" style="accent-color:${CC[i]}"></label><label for="c${i}">${n}: caída<output></output><input type="range" id="c${i}" min="0" max="6" step="0.25" style="accent-color:${CC[i]}"></label>`).join('');
-const RG={mae:apg,der:apg,mez:v=>v===50?'A partes iguales':v<50?'Más golpes':'Más notas',din:apg,sns:v=>v===50?'Normal':v+' %',ade:v=>v?v+' ms':'Sin adelanto',fun:v=>v+' s',baj:apg,med:apg,agu:apg,voz:apg,...Object.fromEntries([0,1,2,3].flatMap(i=>[['u'+i,v=>v?v+' %':'Sin umbral'],['c'+i,v=>v?v+' s':'Natural']])),vel:v=>v+' %',tra:v=>v+' %',hue:v=>v+'°',sym:v=>v<2?'No':v+' espejos',sua:v=>+v?v+' s':'Al momento'};
+const RG={mae:apg,der:apg,gon:v=>v===50?'A partes iguales':v<50?'Más golpes':'Más notas',din:apg,sns:v=>v===50?'Normal':v+' %',ade:v=>v?v+' ms':'Sin adelanto',fun:v=>v+' s',baj:apg,med:apg,agu:apg,voz:apg,...Object.fromEntries([0,1,2,3].flatMap(i=>[['u'+i,v=>v?v+' %':'Sin umbral'],['c'+i,v=>v?v+' s':'Natural']])),vel:v=>v+' %',tra:v=>v+' %',hue:v=>v+'°',sym:v=>v<2?'No':v+' espejos',sua:v=>+v?v+' s':'Al momento'};
 for(const k in RG)$(k).oninput=e=>{st[k]=+e.target.value;save();ui()};
 let pcur=-1;
 // Mandos propios del estilo elegido; solo se rehacen al cambiar de estilo
@@ -822,7 +822,7 @@ function directo(){for(const e of document.querySelectorAll('[data-k]')){e.value
  if(s.com)$('v-k').replaceChildren(...todas().map(c=>{const b=document.createElement('button');b.textContent=c.n;b.setAttribute('aria-pressed',usada(c));b.onclick=()=>{aplica(c);directo()};return b}));
  escenas()}
 // ---------- Escenas y sesión
-const GEN=['vel','tra','hue','sym','sua'],MUS=[...BN,'der','mez','din','sns',...[0,1,2,3].flatMap(i=>['u'+i,'c'+i])];
+const GEN=['vel','tra','hue','sym','sua'],MUS=[...BN,'der','gon','din','sns',...[0,1,2,3].flatMap(i=>['u'+i,'c'+i])];
 const DE=[['Goteo','Goteo','Original'],['Campos rojos','Campos de color','Rojos'],['Celuloide','Película rayada','Celuloide'],['Concierto','Osciloscopio','Concierto'],['Bar de noche','Noche urbana'],['Rojo y negro','Goteo','Rojo y negro'],['Azules','Campos de color','Azules'],['Aceite','Aceite y agua'],['Verbena','Película rayada','Verbena'],['Cosmos','Cósmico'],['Malva','Osciloscopio','Malva'],['Atardecer','Balear']];
 if(!Array.isArray(st.esc))st.esc=DE.map(([n,s,c])=>({n,s,x:c?{...SC.find(e=>e.n===s).com.find(e=>e.n===c).v}:{},g:{},m:{},d:120}));
 let escA='',ses={on:0,t:0,espera:0,cnt:0};
